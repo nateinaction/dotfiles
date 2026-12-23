@@ -8,22 +8,30 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   pre-commit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # gitleaks walks the commits added by the PR or push.
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22
 
-      - name: Cache pre-commit hooks
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/.cache/pre-commit
-          key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+      - name: Scan commits for secrets
+        env:
+          RANGE: >-
+            ${{ github.event_name == 'pull_request'
+            && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha)
+            || format('{0}..{1}', github.event.before, github.sha) }}
+        run: nix develop -c gitleaks git --redact --log-opts="$RANGE"
 
-      # Run through the flake dev shell so pre-commit and fish (needed by the
-      # local lint-fish hook) match the versions used locally.
-      - name: Run pre-commit
-        run: nix develop -c pre-commit run --all-files --show-diff-on-failure
+      - name: Lint and format
+        run: nix build --print-build-logs .#checks.x86_64-linux.pre-commit

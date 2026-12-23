@@ -34,10 +34,11 @@ For each repository:
 
 When setting up a new repo or adding a dependency, prefer adding it to the repo's `flake.nix` rather than installing it globally.
 {{- if .work }}
+{{- $proj := get . "work_jira_project" }}
 
 ### Atlassian: Jira and Confluence
 
-Issues and specs live in Jira, default project key **SK8RS**, managed with the
+Issues and specs live in Jira{{ if $proj }}, default project key **{{ $proj }}**{{ end }}, managed with the
 `acli` CLI. Load the **`atlassian`** skill before any Jira or Confluence
 action; it carries the commands and the `acli` quirks that silently go wrong.
 A repo's own `docs/agents/issue-tracker.md` overrides it.
@@ -48,7 +49,7 @@ A repo's own `docs/agents/issue-tracker.md` overrides it.
 ### Pull requests
 
 Prefix every PR title with its Jira ticket in brackets, e.g.
-`[SK8RS-123] Add zone migration dry-run`. If you don't know the ticket, ask
+`[{{ $proj | default "PROJ" }}-123] Add zone migration dry-run`. If you don't know the ticket, ask
 rather than guess.
 {{- end }}
 

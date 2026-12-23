@@ -1,0 +1,7 @@
+[default]
+# Hex ids, hashes, and 1Password item IDs are not words.
+extend-ignore-re = ["[0-9a-f]{16,}", "op://[^\"'\\s]+"]
+
+[files]
+# Lock files hold hashes.
+extend-exclude = ["flake.lock", "dot_config/user-packages/flake.lock"]

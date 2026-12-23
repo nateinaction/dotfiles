@@ -1,13 +1,12 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "config:recommended"
+    "config:recommended",
+    "helpers:pinGitHubActionDigests"
   ],
+  "timezone": "America/Chicago",
+  "minimumReleaseAge": "7 days",
   "pinDigests": true,
-  "pre-commit": {
-    "enabled": true,
-    "pinDigests": false
-  },
   "nix": {
     "enabled": true,
     "pinDigests": false

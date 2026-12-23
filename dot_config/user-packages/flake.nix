@@ -9,19 +9,34 @@
   # and refresh the lock with `nix flake update`.
   inputs.nixpkgs-azure.url = "github:NixOS/nixpkgs/319e4cebef10cbb636c6ea392137b52ad105336a";
 
-  outputs = { self, nixpkgs, nixpkgs-azure }:
+  outputs =
+    {
+      self,
+      nixpkgs,
+      nixpkgs-azure,
+    }:
     let
-      systems = [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ];
-      forEachSystem = f:
-        nixpkgs.lib.genAttrs systems (system:
-          f (import nixpkgs {
-            inherit system;
-            # claude-code is unfree; opt in explicitly for this profile.
-            config.allowUnfree = true;
-          }));
+      systems = [
+        "x86_64-linux"
+        "aarch64-linux"
+        "aarch64-darwin"
+      ];
+      forEachSystem =
+        f:
+        nixpkgs.lib.genAttrs systems (
+          system:
+          f (
+            import nixpkgs {
+              inherit system;
+              # claude-code is unfree; opt in explicitly for this profile.
+              config.allowUnfree = true;
+            }
+          )
+        );
     in
     {
-      packages = forEachSystem (pkgs:
+      packages = forEachSystem (
+        pkgs:
         let
           # OpenCode v2 is not in nixpkgs (which carries 1.x). Package the
           # official standalone CLI binary instead, pinned by version and hash.
@@ -32,21 +47,28 @@
             version = "2.2.0";
 
             src = pkgs.fetchurl (
-              if pkgs.stdenv.hostPlatform.isDarwin
-              then {
-                url = "https://opencode.ai/files/bin/${finalAttrs.version}/opencode-darwin-${if pkgs.stdenv.hostPlatform.isAarch64 then "arm64" else "x64"}.zip";
-                hash =
-                  if pkgs.stdenv.hostPlatform.isAarch64
-                  then "sha256-xxsc2WVBU5rTjip1N30vQ9KidWcomhQ3GhgumggA2z0="
-                  else "sha256-zBkaHOybnNAZLXjcBmu/SHMGORMUIvpUyHxIWoIbodU=";
-              }
-              else {
-                url = "https://opencode.ai/files/bin/${finalAttrs.version}/opencode-linux-${if pkgs.stdenv.hostPlatform.isAarch64 then "arm64" else "x64"}.tar.gz";
-                hash =
-                  if pkgs.stdenv.hostPlatform.isAarch64
-                  then "sha256-Hxzg/Ae5JFqBX/qdZS27gOaw8H5b906ofSscAzn7rFI="
-                  else "sha256-bVl5cKjMRI8bmp9kVTJYSzOd06uVg7tfBj8T2D5Udo8=";
-              }
+              if pkgs.stdenv.hostPlatform.isDarwin then
+                {
+                  url = "https://opencode.ai/files/bin/${finalAttrs.version}/opencode-darwin-${
+                    if pkgs.stdenv.hostPlatform.isAarch64 then "arm64" else "x64"
+                  }.zip";
+                  hash =
+                    if pkgs.stdenv.hostPlatform.isAarch64 then
+                      "sha256-xxsc2WVBU5rTjip1N30vQ9KidWcomhQ3GhgumggA2z0="
+                    else
+                      "sha256-zBkaHOybnNAZLXjcBmu/SHMGORMUIvpUyHxIWoIbodU=";
+                }
+              else
+                {
+                  url = "https://opencode.ai/files/bin/${finalAttrs.version}/opencode-linux-${
+                    if pkgs.stdenv.hostPlatform.isAarch64 then "arm64" else "x64"
+                  }.tar.gz";
+                  hash =
+                    if pkgs.stdenv.hostPlatform.isAarch64 then
+                      "sha256-Hxzg/Ae5JFqBX/qdZS27gOaw8H5b906ofSscAzn7rFI="
+                    else
+                      "sha256-bVl5cKjMRI8bmp9kVTJYSzOd06uVg7tfBj8T2D5Udo8=";
+                }
             );
 
             # Extracting a zip needs unzip; the prebuilt Linux ELF needs its
@@ -83,7 +105,11 @@
               homepage = "https://opencode.ai";
               license = pkgs.lib.licenses.mit;
               mainProgram = "opencode";
-              platforms = [ "aarch64-darwin" "x86_64-linux" "aarch64-linux" ];
+              platforms = [
+                "aarch64-darwin"
+                "x86_64-linux"
+                "aarch64-linux"
+              ];
             };
           });
 
@@ -98,22 +124,28 @@
             src = pkgs.fetchurl (
               let
                 platform =
-                  if pkgs.stdenv.hostPlatform.isDarwin then "macos-aarch64"
-                  else if pkgs.stdenv.hostPlatform.isAarch64 then "linux-aarch64"
-                  else "linux-x86_64";
+                  if pkgs.stdenv.hostPlatform.isDarwin then
+                    "macos-aarch64"
+                  else if pkgs.stdenv.hostPlatform.isAarch64 then
+                    "linux-aarch64"
+                  else
+                    "linux-x86_64";
               in
               {
                 url = "https://x.ai/cli/grok-${finalAttrs.version}-${platform}";
-                hash = {
-                  macos-aarch64 = "sha256-+aYbsoDU+ZlQVZhv8x1/gC/Uh31l/UCC4SqYyH1uCA8=";
-                  linux-x86_64 = "sha256-lrfUNtdAXri02lrV/Z+XyQC41jF1aCqkHbEZpewcKcA=";
-                  linux-aarch64 = "sha256-psotDZNXm08DUDfnkeDCB5kppMkFzmGm/gN86CY28Hw=";
-                }.${platform};
+                hash =
+                  {
+                    macos-aarch64 = "sha256-+aYbsoDU+ZlQVZhv8x1/gC/Uh31l/UCC4SqYyH1uCA8=";
+                    linux-x86_64 = "sha256-lrfUNtdAXri02lrV/Z+XyQC41jF1aCqkHbEZpewcKcA=";
+                    linux-aarch64 = "sha256-psotDZNXm08DUDfnkeDCB5kppMkFzmGm/gN86CY28Hw=";
+                  }
+                  .${platform};
               }
             );
 
-            nativeBuildInputs =
-              pkgs.lib.optionals (!pkgs.stdenv.hostPlatform.isDarwin) [ pkgs.autoPatchelfHook ];
+            nativeBuildInputs = pkgs.lib.optionals (!pkgs.stdenv.hostPlatform.isDarwin) [
+              pkgs.autoPatchelfHook
+            ];
             buildInputs = pkgs.lib.optionals (!pkgs.stdenv.hostPlatform.isDarwin) [
               pkgs.stdenv.cc.cc.lib
             ];
@@ -135,7 +167,11 @@
               homepage = "https://x.ai/cli";
               license = pkgs.lib.licenses.unfree;
               mainProgram = "grok";
-              platforms = [ "aarch64-darwin" "x86_64-linux" "aarch64-linux" ];
+              platforms = [
+                "aarch64-darwin"
+                "x86_64-linux"
+                "aarch64-linux"
+              ];
             };
           });
 
@@ -223,9 +259,12 @@
               pkgs.zoxide # Smarter cd command (MIT, Rust)
 
               # Passphrase entry dialog for GnuPG
-              (if pkgs.stdenv.hostPlatform.isDarwin
-                then pkgs.pinentry_mac # macOS Keychain-integrated pinentry (GPL-2)
-                else pkgs.pinentry-curses) # Terminal pinentry (GPL-2)
+              (
+                if pkgs.stdenv.hostPlatform.isDarwin then
+                  pkgs.pinentry_mac # macOS Keychain-integrated pinentry (GPL-2)
+                else
+                  pkgs.pinentry-curses
+              ) # Terminal pinentry (GPL-2)
 
               # Go toolchain
               pkgs.go_1_27 # Go compiler/toolchain (BSD-3)
@@ -255,11 +294,13 @@
 
               # Terraform tooling
               pkgs.tenv # Terraform/Tofu/Terragrunt version manager (Apache-2.0)
-            ] ++ (if builtins.pathExists ./work.nix then import ./work.nix workPkgs else []);
+            ]
+            ++ (if builtins.pathExists ./work.nix then import ./work.nix workPkgs else [ ]);
           };
 
           default = self.packages.${pkgs.stdenv.hostPlatform.system}.user-cli-tools;
           inherit opencode-v2 ollama-mlx grok-build;
-        });
+        }
+      );
     };
 }

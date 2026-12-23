@@ -1,3 +1,5 @@
+{{- $site := get . "work_atlassian_site" | default "https://example.atlassian.net" -}}
+{{- $proj := get . "work_jira_project" | default "PROJ" -}}
 # Writing Jira comments
 
 A comment is read by a teammate skimming the ticket weeks later. Write it so
@@ -12,17 +14,17 @@ Markdown, convert it to ADF, and post the ADF:
 
 ```sh
 md2adf=~/.agents/skills/atlassian/scripts/md2adf.py
-$md2adf --site https://wpengine.atlassian.net --project SK8RS < comment.md > comment.json
-acli jira workitem comment create --key SK8RS-<number> --body-file comment.json
+$md2adf --site {{ $site }} --project {{ $proj }} < comment.md > comment.json
+acli jira workitem comment create --key {{ $proj }}-<number> --body-file comment.json
 ```
 
 - **Edit** a comment in place with
-  `acli jira workitem comment update --key SK8RS-<number> --id <id> --body-adf comment.json`.
+  `acli jira workitem comment update --key {{ $proj }}-<number> --id <id> --body-adf comment.json`.
   It notifies watchers only with `--notify`. Get the id from
-  `acli jira workitem comment list --key SK8RS-<number> --json`.
+  `acli jira workitem comment list --key {{ $proj }}-<number> --json`.
 - The script's docstring lists the supported Markdown. Mermaid, images and
   HTML are outside it; draw trees and call graphs in a fenced code block.
-- Write ticket keys bare (`SK8RS-2710`); `--project` turns them into smart
+- Write ticket keys bare (`{{ $proj }}-1234`); `--project` turns them into smart
   links that show the ticket's title and status. Pass `--project` once per
   project you reference.
 - Ticket descriptions are ADF too: convert the same way and set the result as
@@ -85,18 +87,18 @@ drop any that would be empty.
 ### Status: literal constants implemented across three repos
 
 > [!INFO]
-> All three PRs are open. Merge in order: configurator, then WEO plus a release, then FCPO.
+> All three PRs are open. Merge in order: config-renderer, then runtime-operator plus a release, then control-plane.
 
 #### Changes
 
 | Repo | PR | CI | Notes |
 | --- | --- | --- | --- |
-| fluid-wordpress-configurator | [#75](https://github.com/wpengine/fluid-wordpress-configurator/pull/75) | Red (unrelated) | Reads `WPE_LITERAL_*` alongside `WPE_SECRET_*`; rejects duplicate constant names |
-| web-environment-operator | [#379](https://github.com/wpengine/web-environment-operator/pull/379) | Green | `literal` field; sets `WPE_LITERAL_<NAME>` on the configurator init container |
-| fluid-control-plane-operator | [#457](https://github.com/wpengine/fluid-control-plane-operator/pull/457) | Green | Passes `literal` through to WEO |
+| config-renderer | [#75](https://github.com/example-org/config-renderer/pull/75) | Red (unrelated) | Reads `APP_LITERAL_*` alongside `APP_SECRET_*`; rejects duplicate constant names |
+| runtime-operator | [#379](https://github.com/example-org/runtime-operator/pull/379) | Green | `literal` field; sets `APP_LITERAL_<NAME>` on the init container |
+| control-plane | [#457](https://github.com/example-org/control-plane/pull/457) | Green | Passes `literal` through to runtime-operator |
 
 #### Follow-ups
 
-- Configurator CI fails only on the `golangci-lint` pre-commit hook: the v2.13.2 pin cannot read Go 1.27 export data. Dependabot PR #74 fails the same way. Bump it in its own PR.
-- FCPO's `go.mod` pins the unmerged WEO commit. Swap to the release tag once #379 ships.
+- `config-renderer` CI fails only on the linter hook due to a Go version mismatch. Bump it in its own PR.
+- `control-plane`'s `go.mod` pins the unmerged `runtime-operator` commit. Swap to the release tag once #379 ships.
 ```

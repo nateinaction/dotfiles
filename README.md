@@ -16,10 +16,12 @@ only applied on work machines. During `chezmoi init`, you will be prompted:
 Is this a work machine? (yes/no)
 ```
 
-Answering **yes** enables:
+Answering **yes** prompts for employer-specific values (stored locally in
+`~/.config/chezmoi/chezmoi.toml`, outside this public repo) and enables:
 
-- **Aliases/Secrets** -- work-specific shell aliases in `~/.config/fish/conf.d/`
+- **Aliases/Secrets** -- work-specific shell configs in `~/.config/fish/conf.d/`
 - **Packages** -- additional Nix packages defined in `~/.config/user-packages/work.nix`
+- **Agent skills & plugins** -- work Jira/Atlassian skill and internal Claude marketplace/plugins
 
 To change the setting later, re-run:
 

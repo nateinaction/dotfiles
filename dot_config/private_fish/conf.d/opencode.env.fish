@@ -1,10 +1,23 @@
 # OpenCode has no temp-directory setting: it calls os.TempDir(), which on macOS
-# resolves to $TMPDIR (/var/folders/<id>/T). Launch it with TMPDIR=/tmp instead
-# so its scratch files (shell tool output, external-editor buffers) land in a
-# short, predictable path that is the same on macOS and Linux. BUN_TMPDIR is
-# set too because the Bun-built TUI runtime reads it rather than TMPDIR.
+# resolves to $TMPDIR (/var/folders/<id>/T). Use a short per-user 0700 directory
+# instead so scratch files land in a short, predictable path that stays private
+# on both macOS and Linux. BUN_TMPDIR is set too because the Bun-built TUI
+# runtime reads it rather than TMPDIR.
+#
+# Inject OPENROUTER_API_KEY on demand from 1Password instead of exporting it
+# globally into every shell and subprocess (skipped when running opencode-local).
 function opencode
-    env TMPDIR=/tmp BUN_TMPDIR=/tmp command opencode $argv
+    set -l tmpdir "/tmp/oc-"(id -u)
+    mkdir -p -m 700 $tmpdir
+    or return $status
+
+    if not set -q OPENCODE_SKIP_OPENROUTER_KEY; and not set -q OPENROUTER_API_KEY
+        set -l key (op read "op://Private/OpenRouter/api keys/Coding")
+        or return $status
+        env TMPDIR=$tmpdir BUN_TMPDIR=$tmpdir OPENROUTER_API_KEY=$key command opencode $argv
+    else
+        env TMPDIR=$tmpdir BUN_TMPDIR=$tmpdir command opencode $argv
+    end
 end
 
 # Run OpenCode against a local Ollama model (default: inkling-2-mini). Ollama
@@ -32,5 +45,6 @@ function opencode-local
         echo "opencode-local: failed to build config" >&2
         return 1
     end
+    set -lx OPENCODE_SKIP_OPENROUTER_KEY 1
     opencode --standalone $argv
 end

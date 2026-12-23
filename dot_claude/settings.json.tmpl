@@ -19,7 +19,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash '/Users/nate.gay/.claude/hooks/herdr-agent-state.sh' session",
+            "command": "bash '{{ .chezmoi.homeDir }}/.claude/hooks/herdr-agent-state.sh' session",
             "timeout": 10
           }
         ]
@@ -32,10 +32,15 @@
   },
   "enabledPlugins": {
     "gopls-lsp@claude-plugins-official": true,
-    "mattpocock-skills@mattpocock": true{{ if .work }},
-    "fluid-platform-debugging@internal-ai-marketplace": true,
-    "metrics-platform@internal-ai-marketplace": true,
-    "wpe-claude-code-github-actions@internal-ai-marketplace": true{{ end }}
+    "mattpocock-skills@mattpocock": true
+    {{- if .work -}}
+      {{- range (splitList "," (get . "work_claude_plugins" | default "")) -}}
+        {{- $plugin := trim . -}}
+        {{- if $plugin }},
+    {{ $plugin | toJson }}: true
+        {{- end -}}
+      {{- end -}}
+    {{- end }}
   },
   "extraKnownMarketplaces": {
     "mattpocock": {
@@ -43,13 +48,15 @@
         "source": "github",
         "repo": "mattpocock/skills"
       }
-    }{{ if .work }},
-    "internal-ai-marketplace": {
+    }
+    {{- if and .work (get . "work_claude_marketplace_name") (get . "work_claude_marketplace_repo") }},
+    {{ get . "work_claude_marketplace_name" | toJson }}: {
       "source": {
         "source": "github",
-        "repo": "wpengine/internal-ai-marketplace"
+        "repo": {{ get . "work_claude_marketplace_repo" | toJson }}
       }
-    }{{ end }}
+    }
+    {{- end }}
   },
   "effortLevel": "medium",
   "tui": "fullscreen"

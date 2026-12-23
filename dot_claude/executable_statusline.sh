@@ -6,6 +6,7 @@ set -euo pipefail
 
 input="$(cat)"
 
+# shellcheck disable=SC2016 # jaq variables ($model, $used, ...) are intentionally single-quoted
 line="$(printf '%s' "$input" | jaq -r '
   def fmtk: if . >= 1000 then ((./1000*10|round)/10|tostring) + "k" else (round|tostring) end;
   (.model.display_name // .model.id // "unknown") as $model

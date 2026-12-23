@@ -1,2 +1,12 @@
+{{- $work := promptBoolOnce . "work" "Is this a work machine" | not | not -}}
 [data]
-    work = {{ promptBoolOnce . "work" "Is this a work machine" | not | not }}
+    work = {{ $work }}
+{{- if $work }}
+    work_gcp_project = {{ promptStringOnce . "work_gcp_project" "Work GCP Vertex AI project ID" "" | quote }}
+    work_goprivate = {{ promptStringOnce . "work_goprivate" "Work GOPRIVATE pattern (e.g. github.com/org/*)" "" | quote }}
+    work_atlassian_site = {{ promptStringOnce . "work_atlassian_site" "Work Atlassian site URL (e.g. https://org.atlassian.net)" "" | quote }}
+    work_jira_project = {{ promptStringOnce . "work_jira_project" "Default Jira project key (e.g. PROJ)" "" | quote }}
+    work_claude_marketplace_name = {{ promptStringOnce . "work_claude_marketplace_name" "Work Claude plugin marketplace name (optional)" "" | quote }}
+    work_claude_marketplace_repo = {{ promptStringOnce . "work_claude_marketplace_repo" "Work Claude plugin marketplace GitHub repo (org/repo, optional)" "" | quote }}
+    work_claude_plugins = {{ promptStringOnce . "work_claude_plugins" "Comma-separated work Claude plugins (plugin@marketplace, optional)" "" | quote }}
+{{- end }}

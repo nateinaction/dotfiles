@@ -1,5 +1,7 @@
+# shellcheck shell=bash
 # Load nix-direnv's cached use_flake / use_nix implementation when installed
 # in the user's Nix profile.
 if [ -f "$HOME/.nix-profile/share/nix-direnv/direnvrc" ]; then
+  # shellcheck source=/dev/null
   source "$HOME/.nix-profile/share/nix-direnv/direnvrc"
 fi

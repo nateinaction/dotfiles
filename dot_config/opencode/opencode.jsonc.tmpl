@@ -8,7 +8,7 @@
   "instructions": ["{{ .chezmoi.homeDir }}/.claude/CLAUDE.md"],
   "plugins": [
     {
-      "package": "github:nateinaction/opencode-plugin-auto-classifier",
+      "package": "github:nateinaction/opencode-plugin-auto-classifier#199f21669aa3f62ad73f88a700d03b5cc0672b3c",
       "options": {
 {{- if .work }}
         // Work machine: the classifier runs locally on Ollama
@@ -23,7 +23,8 @@
         // A cold model load can exceed the 10s default.
         "timeoutMs": 30000,
         "mode": "auto-mode",
-        "debug": true,
+        "failMode": "closed",
+        "debug": false,
         // Decide uncertain verdicts from the facts ("tiered"), not from the
         // classifier's own answers. In an eval of 110 cases pplx-decider-flash
         // passed 104 under tiered, failing only toward denial; "accept" would
@@ -35,11 +36,11 @@
 {{- else }}
         "provider": "openrouter",
         "mode": "auto-mode",
-        "debug": true,
-        // Act on Jev's own answers when it is uncertain, rather than asking the
-        // fallback model: sampled repeatedly, the fallback flipped borderline
-        // actions between allow and deny and took 4-60s per call.
-        "onUncertain": "accept",
+        "failMode": "closed",
+        "debug": false,
+        // Decide uncertain verdicts from the deterministic facts ("tiered")
+        // rather than failing open with "accept" or calling a flaky fallback.
+        "onUncertain": "tiered",
         "fallbackModel": "openrouter/~deepseek/deepseek-flash-latest"
 {{- end }}
       }

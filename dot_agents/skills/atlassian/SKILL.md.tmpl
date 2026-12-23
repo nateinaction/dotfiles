@@ -1,11 +1,12 @@
+{{- $proj := get . "work_jira_project" | default "PROJ" -}}
 ---
 name: atlassian
-description: How to interact with Atlassian Jira and Confluence through the `acli` CLI, including SK8RS ticket conventions and the wayfinding (map, claim, block) operations. Use for any Jira or Confluence action - creating, reading, searching, commenting on, labelling, transitioning, assigning, or linking tickets; reading Confluence pages or spaces; and whenever another skill says "publish to the issue tracker", "fetch the relevant ticket", or "wayfinding operations". Covers the acli quirks that silently produce wrong results (reversed blocking links, wrong terminal status, failing bulk reads).
+description: How to interact with Atlassian Jira and Confluence through the `acli` CLI, including ticket conventions and the wayfinding (map, claim, block) operations. Use for any Jira or Confluence action - creating, reading, searching, commenting on, labelling, transitioning, assigning, or linking tickets; reading Confluence pages or spaces; and whenever another skill says "publish to the issue tracker", "fetch the relevant ticket", or "wayfinding operations". Covers the acli quirks that silently produce wrong results (reversed blocking links, wrong terminal status, failing bulk reads).
 ---
 
 # Atlassian (Jira and Confluence)
 
-Issues and specs live in Jira, default project key **SK8RS**, managed with the
+Issues and specs live in Jira, default project key **{{ $proj }}**, managed with the
 `acli` CLI. A repo's own `docs/agents/issue-tracker.md` overrides this skill.
 
 Confirm flags against `acli <product> ... --help` if they differ; `acli`'s CLI
@@ -19,23 +20,24 @@ are not a triage surface.
 ## Jira
 
 - **Create**: `acli jira workitem create --from-json workitem.json --json`.
-  SK8RS requires the **Work Classifications** field (`customfield_14726`, e.g.
-  `{"value": "Run the Business"}`) on every issue, which only the JSON form can
-  set. Epics also require `customfield_19079`, `customfield_19080`,
-  `customfield_19081` and `customfield_19185`; copy their shape from an existing
-  Epic. Set an Epic parent with `"parent": {"key": "SK8RS-<number>"}` under
+  Projects often require custom fields on issues and Epics that only the JSON
+  form can set; check the repo's `docs/agents/issue-tracker.md` or copy the
+  field IDs and shapes from an existing issue or Epic
+  (`acli jira workitem view {{ $proj }}-<number> --fields '*all' --json`). Set
+  an Epic parent with `"parent": {"key": "{{ $proj }}-<number>"}` under
   `additionalAttributes`. The description must be Atlassian Document Format:
   write Markdown and convert it as in [comments.md](comments.md).
   `acli jira workitem create --generate-json` prints a template.
-- **Read**: `acli jira workitem view SK8RS-<number>`.
-- **List**: `acli jira workitem search --jql "project = SK8RS AND ..."`.
+- **Read**: `acli jira workitem view {{ $proj }}-<number>`.
+- **List**: `acli jira workitem search --jql "project = {{ $proj }} AND ..."`.
 - **Comment**: read [comments.md](comments.md) before writing any comment.
   It carries the comment structure and the Markdown-to-ADF step; a plain
   `--body` posts as one unformatted block of text.
-- **Labels**: `acli jira workitem edit --key SK8RS-<number> --labels "..."` /
+- **Labels**: `acli jira workitem edit --key {{ $proj }}-<number> --labels "..."` /
   `--remove-labels "..."`.
-- **Transition**: `acli jira workitem transition --key SK8RS-<number> --status "Closed"`
-  (SK8RS's terminal status; there is no "Done" transition from Backlog).
+- **Transition**: `acli jira workitem transition --key {{ $proj }}-<number> --status "Closed"`
+  (verify the project's terminal status; some workflows use "Closed" and have
+  no "Done" transition from Backlog).
 
 **Triage labels** use the canonical role names verbatim: `needs-triage`,
 `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`.
@@ -43,7 +45,7 @@ are not a triage surface.
 ### Wayfinding operations
 
 - **Map**: an Epic labelled `wayfinder:map`; tickets are its children
-  (`parent = SK8RS-<map>`).
+  (`parent = {{ $proj }}-<map>`).
 - **Claim**: `acli jira workitem assign --key <key> --assignee "@me"`.
 - **Block**: `acli jira workitem link create --out <blocked> --in <blocker> --type Blocks --yes`.
   acli's flag names and success message are the inverse of the result: wire one

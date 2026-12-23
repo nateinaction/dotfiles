@@ -1,7 +1,9 @@
 # Repo tooling, not dotfiles — don't apply these to the home directory.
+_typos.toml
 flake.nix
 flake.lock
 renovate.json
+taplo.toml
 
 # Secret fish configs laid down by chezmoi template.
 *.secret.fish
