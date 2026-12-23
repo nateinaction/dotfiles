@@ -87,6 +87,58 @@
             };
           });
 
+          # Grok Build CLI (xAI) is not in nixpkgs. Package the official
+          # standalone binary, pinned by version and hash. The release channel
+          # pointer lives at https://x.ai/cli/stable; binaries are at
+          # https://x.ai/cli/grok-<version>-<os>-<arch>.
+          grok-build = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
+            pname = "grok";
+            version = "1.0.116";
+
+            src = pkgs.fetchurl (
+              let
+                platform =
+                  if pkgs.stdenv.hostPlatform.isDarwin then "macos-aarch64"
+                  else if pkgs.stdenv.hostPlatform.isAarch64 then "linux-aarch64"
+                  else "linux-x86_64";
+              in
+              {
+                url = "https://x.ai/cli/grok-${finalAttrs.version}-${platform}";
+                hash = {
+                  macos-aarch64 = "sha256-+aYbsoDU+ZlQVZhv8x1/gC/Uh31l/UCC4SqYyH1uCA8=";
+                  linux-x86_64 = "sha256-lrfUNtdAXri02lrV/Z+XyQC41jF1aCqkHbEZpewcKcA=";
+                  linux-aarch64 = "sha256-psotDZNXm08DUDfnkeDCB5kppMkFzmGm/gN86CY28Hw=";
+                }.${platform};
+              }
+            );
+
+            nativeBuildInputs =
+              pkgs.lib.optionals (!pkgs.stdenv.hostPlatform.isDarwin) [ pkgs.autoPatchelfHook ];
+            buildInputs = pkgs.lib.optionals (!pkgs.stdenv.hostPlatform.isDarwin) [
+              pkgs.stdenv.cc.cc.lib
+            ];
+
+            dontUnpack = true;
+            dontConfigure = true;
+            dontBuild = true;
+            # Keep the upstream Apple code signature intact on macOS.
+            dontFixup = pkgs.stdenv.hostPlatform.isDarwin;
+
+            installPhase = ''
+              runHook preInstall
+              install -Dm755 $src $out/bin/grok
+              runHook postInstall
+            '';
+
+            meta = {
+              description = "Grok Build, xAI's terminal coding agent (standalone binary)";
+              homepage = "https://x.ai/cli";
+              license = pkgs.lib.licenses.unfree;
+              mainProgram = "grok";
+              platforms = [ "aarch64-darwin" "x86_64-linux" "aarch64-linux" ];
+            };
+          });
+
           # nixpkgs builds Ollama with -DOLLAMA_MLX_BACKENDS="", so models that
           # need the MLX runtime fail on macOS. Package the official darwin
           # release (which bundles mlx_metal_v*) instead, pinned by version and
@@ -139,6 +191,9 @@
             paths = [
               pkgs.age # Simple, modern file encryption tool (BSD-3, Go)
               pkgs.alacritty # GPU-accelerated terminal emulator (Apache-2.0, Rust)
+              pkgs.antigravity-cli # Google Antigravity terminal agent client, provides `agy` (unfree, Go)
+              pkgs.antigravity-hub # Google Antigravity desktop app for managing multiple agents (unfree)
+              pkgs.android-tools # Android platform tools: adb, fastboot (Apache-2.0)
               pkgs.anki-bin # Spaced-repetition flashcard app, prebuilt (AGPL-3); pkgs.anki's macOS build is currently broken (anki-mac-helper version-metadata mismatch)
               pkgs.claude-code # Anthropic Claude Code CLI (unfree)
               pkgs.coreutils # GNU core utilities: ls, cp, mv, etc. (GPL-3)
@@ -147,6 +202,7 @@
               pkgs.fzf # Command-line fuzzy finder (MIT, Go)
               pkgs.gh # GitHub CLI (MIT, Go)
               pkgs.git # Distributed version control system (GPL-2)
+              grok-build # Grok Build, xAI's terminal coding agent (unfree, pinning the standalone binary)
               pkgs.gnupg # GNU Privacy Guard (GPL-3)
               pkgs.helix # Post-modern modal text editor, provides `hx` (MPL-2)
               pkgs.herdr # Agent multiplexer that lives in your terminal (Apache-2.0)
@@ -202,7 +258,7 @@
           };
 
           default = self.packages.${pkgs.stdenv.hostPlatform.system}.user-cli-tools;
-          inherit opencode-v2 ollama-mlx;
+          inherit opencode-v2 ollama-mlx grok-build;
         });
     };
 }
