@@ -1,0 +1,168 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  pre-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22
+
+      - name: Magic Nix Cache
+        uses: DeterminateSystems/magic-nix-cache-action@84c0677f58dcedf3b91f8223ce36a9ea5b3c84b7 # v15
+
+      - name: Lint and format
+        run: nix build --print-build-logs .#checks.x86_64-linux.pre-commit
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # gitleaks walks the commits added by the PR or push.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22
+
+      - name: Magic Nix Cache
+        uses: DeterminateSystems/magic-nix-cache-action@84c0677f58dcedf3b91f8223ce36a9ea5b3c84b7 # v15
+
+      - name: Scan commits for secrets
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_SHA: ${{ github.sha }}
+        run: |
+          zero_sha="0000000000000000000000000000000000000000"
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            log_opts="${PR_BASE}..${PR_HEAD}"
+          elif [ -z "$PUSH_BEFORE" ] || [ "$PUSH_BEFORE" = "$zero_sha" ]; then
+            log_opts="$PUSH_SHA"
+          else
+            log_opts="${PUSH_BEFORE}..${PUSH_SHA}"
+          fi
+          nix shell --inputs-from . nixpkgs#gitleaks -c gitleaks git --redact --log-opts="$log_opts"
+
+  templates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22
+
+      - name: Magic Nix Cache
+        uses: DeterminateSystems/magic-nix-cache-action@84c0677f58dcedf3b91f8223ce36a9ea5b3c84b7 # v15
+
+      - name: Render and validate chezmoi templates
+        run: nix build --print-build-logs .#checks.x86_64-linux.templates
+
+  invariants:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22
+
+      - name: Magic Nix Cache
+        uses: DeterminateSystems/magic-nix-cache-action@84c0677f58dcedf3b91f8223ce36a9ea5b3c84b7 # v15
+
+      - name: Verify repo invariants
+        run: nix build --print-build-logs .#checks.x86_64-linux.invariants
+
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22
+
+      - name: Magic Nix Cache
+        uses: DeterminateSystems/magic-nix-cache-action@84c0677f58dcedf3b91f8223ce36a9ea5b3c84b7 # v15
+
+      - name: Run unit tests
+        run: nix build --print-build-logs .#checks.x86_64-linux.tests
+
+  user-packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22
+
+      - name: Magic Nix Cache
+        uses: DeterminateSystems/magic-nix-cache-action@84c0677f58dcedf3b91f8223ce36a9ea5b3c84b7 # v15
+
+      - name: Evaluate user-packages flake across matrix
+        run: nix run .#check-user-packages
+
+  ci:
+    needs:
+      - pre-commit
+      - secrets
+      - templates
+      - invariants
+      - tests
+      - user-packages
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Summarize check results
+        env:
+          PRE_COMMIT: ${{ needs.pre-commit.result }}
+          SECRETS: ${{ needs.secrets.result }}
+          TEMPLATES: ${{ needs.templates.result }}
+          INVARIANTS: ${{ needs.invariants.result }}
+          TESTS: ${{ needs.tests.result }}
+          USER_PACKAGES: ${{ needs.user-packages.result }}
+        run: |
+          {
+            echo "### CI Summary"
+            echo ""
+            echo "| Check | Result |"
+            echo "| --- | --- |"
+            echo "| pre-commit | ${PRE_COMMIT} |"
+            echo "| secrets | ${SECRETS} |"
+            echo "| templates | ${TEMPLATES} |"
+            echo "| invariants | ${INVARIANTS} |"
+            echo "| tests | ${TESTS} |"
+            echo "| user-packages | ${USER_PACKAGES} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          failed=0
+          for status in "$PRE_COMMIT" "$SECRETS" "$TEMPLATES" "$INVARIANTS" "$TESTS" "$USER_PACKAGES"; do
+            if [ "$status" != "success" ]; then
+              failed=1
+            fi
+          done
+          exit "$failed"
