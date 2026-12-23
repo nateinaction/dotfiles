@@ -55,8 +55,7 @@ def inline_pattern(projects):
         r"|\*\*(?P<bold>.+?)\*\*"
         r"|(?<![\w*])_(?P<italic>[^_]+?)_(?!\w)"
         r"|\[(?P<link_text>[^\]]+)\]\((?P<link_url>[^)\s]+)\)"
-        r"|(?P<url>https?://[^\s<>()]*[^\s<>().,;:!?'\"])"
-        + key_alt
+        r"|(?P<url>https?://[^\s<>()]*[^\s<>().,;:!?'\"])" + key_alt
     )
 
 
@@ -84,7 +83,7 @@ def parse_inline(text, ctx):
     pos = 0
     for m in pattern.finditer(text):
         if m.start() > pos:
-            nodes.append(text_node(text[pos:m.start()]))
+            nodes.append(text_node(text[pos : m.start()]))
         if m.group("code"):
             nodes.append(text_node(m.group("code")[1:-1], [{"type": "code"}]))
         elif m.group("bold"):
@@ -118,7 +117,7 @@ def paragraph(lines, ctx):
 def split_row(line):
     """Split a table row on pipes that are neither escaped nor inside backticks."""
     body = line.strip()
-    body = body[1:] if body.startswith("|") else body
+    body = body.removeprefix("|")
     body = body[:-1] if body.endswith("|") and not body.endswith("\\|") else body
     cells, current, in_code, escaped = [], [], False, False
     for ch in body:
@@ -174,15 +173,22 @@ def build_list(entries, depth, ctx):
 
     def item(head, children):
         content = []
-        for is_code, group in itertools.groupby(head[2], key=lambda part: isinstance(part, dict)):
-            content += list(group) if is_code else [paragraph(list(group), ctx)]
+        for is_code, group in itertools.groupby(
+            head[2], key=lambda part: isinstance(part, dict)
+        ):
+            parts = list(group)
+            content += parts if is_code else [paragraph(parts, ctx)]
         if children:
             content.append(build_list(children, depth + 1, ctx))
         return {"type": "listItem", "content": content}
 
     items = [item(head, children) for head, children in groups]
     if marker[0].isdigit():
-        return {"type": "orderedList", "attrs": {"order": int(marker[:-1])}, "content": items}
+        return {
+            "type": "orderedList",
+            "attrs": {"order": int(marker[:-1])},
+            "content": items,
+        }
     return {"type": "bulletList", "content": items}
 
 
@@ -268,7 +274,9 @@ def quote(lines, ctx):
         return container("blockquote", None, inner, ctx)
     kind = callout.group(1).upper()
     if kind not in PANEL_TYPES:
-        raise ValueError(f"unknown callout [!{kind}]; use one of {', '.join(PANEL_TYPES)}")
+        raise ValueError(
+            f"unknown callout [!{kind}]; use one of {', '.join(PANEL_TYPES)}"
+        )
     return container("panel", {"panelType": PANEL_TYPES[kind]}, inner[1:], ctx)
 
 
@@ -311,7 +319,9 @@ def parse_blocks(lines, ctx):
         elif heading:
             level = len(heading.group(1))
             content = parse_inline(heading.group(2), ctx)
-            blocks.append({"type": "heading", "attrs": {"level": level}, "content": content})
+            blocks.append(
+                {"type": "heading", "attrs": {"level": level}, "content": content}
+            )
             i += 1
         elif RULE.match(line):
             blocks.append({"type": "rule"})
@@ -336,13 +346,22 @@ def parse_blocks(lines, ctx):
 
 def convert(markdown, site, projects):
     ctx = (inline_pattern(projects if site else []), site.rstrip("/") if site else "")
-    return {"type": "doc", "version": 1, "content": parse_blocks(markdown.splitlines(), ctx)}
+    return {
+        "type": "doc",
+        "version": 1,
+        "content": parse_blocks(markdown.splitlines(), ctx),
+    }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--site", help="Atlassian site URL, for issue-key smart links")
-    parser.add_argument("--project", action="append", default=[], help="project key to link (repeatable)")
+    parser.add_argument(
+        "--project",
+        action="append",
+        default=[],
+        help="project key to link (repeatable)",
+    )
     args = parser.parse_args()
     try:
         doc = convert(sys.stdin.read(), args.site, args.project)

@@ -77,6 +77,8 @@
             deadnix.enable = true;
             taplo.enable = true;
             typos.enable = true;
+            ruff.enable = true;
+            ruff-format.enable = true;
             rumdl = {
               enable = true;
               name = "rumdl";
@@ -99,10 +101,119 @@
           default_stages = [ "pre-commit" ];
           hooks = shared // nixpkgs.lib.optionalAttrs withGit gitOnly;
         };
+
+      checkUserPackagesApp =
+        pkgs:
+        pkgs.writeShellApplication {
+          name = "check-user-packages";
+          runtimeInputs = [
+            pkgs.bash
+            pkgs.coreutils
+          ];
+          text = ''
+            exec bash ${./tests/check_user_packages.sh} "$@"
+          '';
+        };
+
+      checkAllApp =
+        pkgs:
+        pkgs.writeShellApplication {
+          name = "check-all";
+          runtimeInputs = [ (checkUserPackagesApp pkgs) ];
+          text = ''
+            nix --extra-experimental-features "nix-command flakes" flake check --print-build-logs
+            check-user-packages "$@"
+          '';
+        };
     in
     {
       checks = forAll (pkgs: {
         pre-commit = hooksFor pkgs { withGit = false; };
+
+        templates =
+          pkgs.runCommand "check-templates"
+            {
+              nativeBuildInputs = [
+                pkgs.bash
+                pkgs.chezmoi
+                pkgs.fish
+                pkgs.python3
+                pkgs.shellcheck
+                pkgs.zsh
+              ];
+            }
+            ''
+              python3 ${./.}/tests/check_templates.py ${./.}
+              touch "$out"
+            '';
+
+        invariants =
+          pkgs.runCommand "check-invariants"
+            {
+              nativeBuildInputs = [
+                pkgs.chezmoi
+                pkgs.python3
+              ];
+            }
+            ''
+              python3 ${./.}/tests/check_invariants.py ${./.}
+              touch "$out"
+            '';
+
+        tests =
+          pkgs.runCommand "check-tests"
+            {
+              nativeBuildInputs = [
+                pkgs.bash
+                pkgs.chezmoi
+                pkgs.jaq
+                pkgs.python3
+              ];
+            }
+            ''
+              PYTHONPATH=${./.}/tests python3 -m unittest discover -s ${./.}/tests -p 'test_*.py' -v
+              touch "$out"
+            '';
+      });
+
+      formatter = forAll (
+        pkgs:
+        pkgs.writeShellApplication {
+          name = "dotfiles-fmt";
+          runtimeInputs = [
+            pkgs.findutils
+            pkgs.nixfmt
+            pkgs.ruff
+            pkgs.taplo
+          ];
+          text = ''
+            find . \
+              \( -path ./.git -o -path ./.direnv \) -prune -o \
+              -type f -name '*.nix' -print0 | xargs -0 -r nixfmt
+            find . \
+              \( -path ./.git -o -path ./.direnv \) -prune -o \
+              -type f -name '*.toml' -print0 | xargs -0 -r taplo fmt
+            find . \
+              \( -path ./.git -o -path ./.direnv \) -prune -o \
+              -type f -name '*.py' -print0 | xargs -0 -r ruff format
+            find . \
+              \( -path ./.git -o -path ./.direnv \) -prune -o \
+              -type f -name '*.py' -print0 | xargs -0 -r ruff check --fix
+          '';
+        }
+      );
+
+      apps = forAll (pkgs: {
+        check-user-packages = {
+          type = "app";
+          program = "${checkUserPackagesApp pkgs}/bin/check-user-packages";
+          meta.description = "Evaluate dot_config/user-packages across the target machine matrix";
+        };
+        check = {
+          type = "app";
+          program = "${checkAllApp pkgs}/bin/check-all";
+          meta.description = "Run all flake checks and evaluate user-packages";
+        };
       });
 
       devShells = forAll (
@@ -113,8 +224,14 @@
         {
           default = pkgs.mkShell {
             packages = hooks.enabledPackages ++ [
+              pkgs.chezmoi
               pkgs.fish
               pkgs.gitleaks
+              pkgs.jaq
+              pkgs.python3
+              pkgs.ruff
+              pkgs.shellcheck
+              pkgs.zsh
             ];
 
             # Installs the git hooks (and links .pre-commit-config.yaml) on entry;
