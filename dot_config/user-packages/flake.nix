@@ -209,6 +209,7 @@
               pkgs.hey # HTTP load generator, ApacheBench (ab) replacement (Apache-2.0, Go)
               pkgs.jaq # JSON processor (jq-compatible), used by the Claude Code statusline script (MIT, Rust)
               pkgs.nerd-fonts.jetbrains-mono # JetBrainsMono Nerd Font, glyphs for starship (OFL)
+              pkgs.nix-direnv # Fast, persistent use_nix/use_flake implementation for direnv (MIT)
               pkgs.obsidian # Knowledge base / markdown note-taking app (proprietary, unfree)
               # Local LLM runner, provides `ollama` (MIT, Go). nixpkgs' build lacks
               # the MLX runtime, so macOS takes the official release binary.
