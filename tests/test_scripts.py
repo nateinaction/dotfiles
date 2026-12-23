@@ -208,7 +208,7 @@ class TestFlatpakInstaller(unittest.TestCase):
             log_file = workspace / "flatpak.log"
             stub = fake_bin / "flatpak"
             stub.write_text(
-                "#!/usr/bin/env bash\n"
+                "#!/bin/sh\n"
                 f'echo "$*" >> "{log_file}"\n'
                 'if [ "$1" = "list" ]; then\n'
                 '  if [ "$3" = "--user" ]; then\n'
