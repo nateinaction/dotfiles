@@ -1,0 +1,3 @@
+# gcloud now comes from the Nix profile; the old hook put ~/google-cloud-sdk
+# ahead of it on PATH.
+.config/fish/conf.d/gcloud.env.fish

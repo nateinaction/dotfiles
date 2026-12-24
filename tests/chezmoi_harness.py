@@ -15,7 +15,6 @@ from typing import Any
 # so syntax validators actually exercise them.
 HOME_STAT_FIXTURES: tuple[tuple[str, bool], ...] = (
     (".cargo/bin", True),
-    ("google-cloud-sdk/path.fish.inc", False),
     ("Library/Python/3.9/bin", True),
 )
 

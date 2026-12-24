@@ -239,6 +239,10 @@
               pkgs.gh # GitHub CLI (MIT, Go)
               pkgs.git # Distributed version control system (GPL-2)
               grok-build # Grok Build, xAI's terminal coding agent (unfree, pinning the standalone binary)
+              # Google Cloud CLI, provides `gcloud`, `gsutil`, `bq` (Apache-2.0)
+              (pkgs.google-cloud-sdk.withExtraComponents [
+                pkgs.google-cloud-sdk.components.gke-gcloud-auth-plugin # kubectl auth plugin for GKE clusters (Apache-2.0)
+              ])
               pkgs.gnupg # GNU Privacy Guard (GPL-3)
               pkgs.helix # Post-modern modal text editor, provides `hx` (MPL-2)
               pkgs.herdr # Agent multiplexer that lives in your terminal (Apache-2.0)
