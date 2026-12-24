@@ -1,0 +1,51 @@
+---
+name: repo-setup
+description: Standard repository layout, CI, releases, and docs. Use when creating a repository, adding or aligning CI workflows or releases, or writing its README, AGENTS.md, ADRs, or other repo docs.
+---
+
+# Repository setup
+
+An existing repo's conventions win; add what is missing and ask before replacing
+anything. A shared repo already on pre-commit and a Makefile keeps them.
+
+## Layout
+
+```text
+flake.nix  flake.lock  .envrc     dev shell, hooks, checks
+AGENTS.md                         what an agent can't find by looking
+README.md  LICENSE  .gitignore
+_typos.toml  renovate.json  .releaserc.json
+.github/workflows/                ci.yaml, pr-title.yaml, nightly.yaml
+docs/  GLOSSARY.md                 see references/docs.md
+.github/CODEOWNERS
+scripts/                          anything CI runs that is longer than a line
+```
+
+Ask which license, or whether the repo is private, rather than picking one.
+
+## Steps
+
+1. **Dev shell and hooks:** load the `nix-flake` skill.
+
+2. **Language:** load the `rust-setup` or `go` skill.
+
+3. **Workflows and releases:** copy the files in [assets/](assets/), renaming a
+   leading `dot_` to `.` and putting the two workflows in `.github/workflows/`.
+   For dependency updates, load the `renovate` skill.
+   Read [references/ci.md](references/ci.md) before adding or changing a job.
+
+4. **Docs:** write them per [references/docs.md](references/docs.md).
+
+5. **GitHub settings:** these change the shared repo, so show the user and get
+   approval first. Squash merges titled from the PR (the release job reads
+   them), auto-merge, and a ruleset on `main` requiring the CI checks, without
+   which Renovate auto-merges untested:
+
+   ```sh
+   gh api -X PATCH "repos/{owner}/{repo}" -F allow_squash_merge=true \
+     -F allow_merge_commit=false -F allow_rebase_merge=false \
+     -f squash_merge_commit_title=PR_TITLE -F allow_auto_merge=true
+   ```
+
+Done when `nix flake check` passes locally and every file above that applies
+exists.

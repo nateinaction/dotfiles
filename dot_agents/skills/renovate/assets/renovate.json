@@ -1,0 +1,23 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", ":semanticCommits"],
+  "timezone": "America/Chicago",
+  "nix": { "enabled": true },
+  "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
+  "platformAutomerge": true,
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["before 2am on sunday"],
+    "automerge": true,
+    "semanticCommitType": "fix",
+    "semanticCommitScope": "deps"
+  },
+  "packageRules": [
+    {
+      "description": "Major updates wait for a human",
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "automerge": true
+    }
+  ]
+}

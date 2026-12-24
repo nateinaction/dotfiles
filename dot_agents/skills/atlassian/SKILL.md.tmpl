@@ -1,69 +1,63 @@
+{{- $site := get . "work_atlassian_site" | default "https://example.atlassian.net" -}}
 {{- $proj := get . "work_jira_project" | default "PROJ" -}}
 ---
 name: atlassian
-description: How to interact with Atlassian Jira and Confluence through the `acli` CLI, including ticket conventions and the wayfinding (map, claim, block) operations. Use for any Jira or Confluence action - creating, reading, searching, commenting on, labelling, transitioning, assigning, or linking tickets; reading Confluence pages or spaces; and whenever another skill says "publish to the issue tracker", "fetch the relevant ticket", or "wayfinding operations". Covers the acli quirks that silently produce wrong results (reversed blocking links, wrong terminal status, failing bulk reads).
+description: Jira and Confluence through the `acli` CLI. Use for any read or write of tickets, comments, links, or pages, and when another skill says "publish to the issue tracker", "fetch the relevant ticket", or "wayfinding operations".
 ---
 
 # Atlassian (Jira and Confluence)
 
-Issues and specs live in Jira, default project key **{{ $proj }}**, managed with the
-`acli` CLI. A repo's own `docs/agents/issue-tracker.md` overrides this skill.
+Issues and specs live in Jira, default project key **{{ $proj }}**. A repo's own
+`docs/agents/issue-tracker.md` overrides this skill.
 
-Confirm flags against `acli <product> ... --help` if they differ; `acli`'s CLI
-surface varies by version. Help text and success messages can be wrong (see
-*Block*), so verify the result of any write you can't undo cheaply.
-
-When another skill says "publish to the issue tracker", create a Jira issue.
-When it says "fetch the relevant ticket", run `acli jira workitem view`. PRs
-are not a triage surface.
+`acli`'s flags vary by version (check `--help`), and its help text and success
+messages can be wrong: verify any write you can't cheaply undo.
 
 ## Jira
 
-- **Create**: `acli jira workitem create --from-json workitem.json --json`.
-  Projects often require custom fields on issues and Epics that only the JSON
-  form can set; check the repo's `docs/agents/issue-tracker.md` or copy the
-  field IDs and shapes from an existing issue or Epic
-  (`acli jira workitem view {{ $proj }}-<number> --fields '*all' --json`). Set
-  an Epic parent with `"parent": {"key": "{{ $proj }}-<number>"}` under
-  `additionalAttributes`. The description must be Atlassian Document Format:
-  write Markdown and convert it as in [comments.md](comments.md).
-  `acli jira workitem create --generate-json` prints a template.
-- **Read**: `acli jira workitem view {{ $proj }}-<number>`.
+- **Read** ("fetch the relevant ticket"):
+  `acli jira workitem view {{ $proj }}-<number>`.
 - **List**: `acli jira workitem search --jql "project = {{ $proj }} AND ..."`.
-- **Comment**: read [comments.md](comments.md) before writing any comment.
-  It carries the comment structure and the Markdown-to-ADF step; a plain
-  `--body` posts as one unformatted block of text.
+- **Create** ("publish to the issue tracker"):
+  `acli jira workitem create --from-json workitem.json --json`
+  (`--generate-json` prints a template). Projects often require custom fields
+  that only the JSON form can set; take field IDs and shapes from the repo's
+  issue-tracker doc or an existing issue
+  (`acli jira workitem view {{ $proj }}-<number> --fields '*all' --json`). Set an
+  Epic parent with `"parent": {"key": "{{ $proj }}-<number>"}` under
+  `additionalAttributes`. The description must be ADF (below); set it with
+  `jaq --slurpfile d desc.json '.description = $d[0]' workitem.json`.
+- **Comment**: read [comments.md](comments.md) before drafting one.
 - **Labels**: `acli jira workitem edit --key {{ $proj }}-<number> --labels "..."` /
-  `--remove-labels "..."`.
-- **Transition**: `acli jira workitem transition --key {{ $proj }}-<number> --status "Closed"`
-  (verify the project's terminal status; some workflows use "Closed" and have
-  no "Done" transition from Backlog).
+  `--remove-labels "..."`. Triage labels, verbatim: `needs-triage`, `needs-info`,
+  `ready-for-agent`, `ready-for-human`, `wontfix`. PRs are not a triage surface.
+- **Transition**: `acli jira workitem transition --key {{ $proj }}-<number> --status "Closed"`.
+  Verify the project's terminal status; some workflows have no "Done".
+- **Assign / claim**: `acli jira workitem assign --key <key> --assignee "@me"`.
+- **Links, blocking, wayfinding maps**: read [links.md](links.md) first. `acli`
+  silently reverses or omits link data.
 
-**Triage labels** use the canonical role names verbatim: `needs-triage`,
-`needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`.
+## Markdown to ADF
 
-### Wayfinding operations
+Jira posts plain text as one unformatted paragraph. Write descriptions and
+comments in Markdown and convert:
 
-- **Map**: an Epic labelled `wayfinder:map`; tickets are its children
-  (`parent = {{ $proj }}-<map>`).
-- **Claim**: `acli jira workitem assign --key <key> --assignee "@me"`.
-- **Block**: `acli jira workitem link create --out <blocked> --in <blocker> --type Blocks --yes`.
-  acli's flag names and success message are the inverse of the result: wire one
-  link, confirm it with `view <blocked> --fields '*all' --json | jq .fields.issuelinks`
-  (blocked side shows "is blocked by"), then wire the rest. To reverse a link,
-  `link delete --id` it first; creating over an existing pair is a silent no-op.
-- **Read links**: only `view --fields '*all' --json` carries both directions;
-  `search --fields` rejects `issuelinks` and `link list` omits inward keys.
-  `search --fields key --json` returns nulls and `view --fields` with a
-  comma list including `issuelinks` errors. To read a map's children, get the
-  keys with `search --fields summary`, then `view --fields '*all' --json` each.
+```sh
+md2adf=~/.agents/skills/atlassian/scripts/md2adf.py
+$md2adf --site {{ $site }} --project {{ $proj }} < in.md > out.json
+```
+
+Write ticket keys bare (`{{ $proj }}-1234`) to get smart links; repeat
+`--project` for each project referenced. Mermaid, images, and HTML are
+unsupported (the script's docstring lists what is); draw diagrams in fenced code
+blocks.
 
 ## Confluence
 
-`acli confluence` offers `page`, `space`, and `blog` subcommands. `page` only
-has `view`, so pages can be read but not created or edited from `acli`.
+`acli confluence` has `page`, `space`, and `blog`. Pages can be read but not
+created or edited.
 
 - **Read a page**: `acli confluence page view --id <id> --body-format storage`
-  (also `atlas_doc_format` or `view`); add `--json` for machine output and
-  `--include-labels`, `--include-direct-children`, `--include-version` as needed.
+  (or `atlas_doc_format`, `view`); add `--json`, `--include-labels`,
+  `--include-direct-children`, `--include-version` as needed.
 - **Spaces**: `acli confluence space list` / `view`.

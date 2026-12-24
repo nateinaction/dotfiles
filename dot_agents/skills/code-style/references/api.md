@@ -1,6 +1,8 @@
-# REST APIs
+# APIs
 
-Design HTTP APIs to Google's [API Improvement Proposals](https://google.aip.dev).
+Prefer gRPC. Record new API behavior in an ADR.
+
+Design APIs to Google's [API Improvement Proposals](https://google.aip.dev).
 Where an AIP settles a question, follow it instead of inventing a local
 convention — resource-oriented design ([AIP-121](https://google.aip.dev/121)),
 the standard methods get, list, create, update, and delete
