@@ -255,6 +255,7 @@
               # the MLX runtime, so macOS takes the official release binary.
               (if pkgs.stdenv.hostPlatform.isDarwin then ollama-mlx else pkgs.ollama)
               opencode-v2 # Terminal AI coding agent v2 (MIT, pinning the standalone binary; nixpkgs only ships 1.x)
+              pkgs.signal-desktop # Signal private messenger desktop app (AGPL-3)
               pkgs.starship # Cross-shell prompt (ISC, Rust)
               pkgs.tailscale # Mesh VPN CLI (BSD-3)
               pkgs.watch # Execute a program periodically, from procps (GPL-2)
