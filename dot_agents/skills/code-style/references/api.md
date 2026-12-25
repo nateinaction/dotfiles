@@ -12,9 +12,9 @@ the standard methods get, list, create, update, and delete
 ([AIP-161](https://google.aip.dev/161)), and long-running operations
 ([AIP-151](https://google.aip.dev/151)).
 
-The AIPs are written for Google's protobuf-first stack, so take the design and
-leave the plumbing: resource names, method semantics, and payload shape carry
-over to any HTTP API; the proto idioms don't have to. Where an existing API in
+When building an HTTP/REST API, take the AIP design and leave the protobuf
+plumbing: resource names, method semantics, and payload shape carry over; the
+proto idioms don't have to. Where an existing API in
 the repo has already settled something differently, stay consistent with the
 repo — a service half-converted to AIP is worse than either convention alone.
 

@@ -78,9 +78,11 @@ requirements that differ from the legacy default account:
    service_account = "projects/<project-id>/serviceAccounts/<sa-name>@<project-id>.iam.gserviceaccount.com"
    ```
 
-   The identity that creates or updates the trigger (and the project's Cloud
-   Build service agent) must hold `roles/iam.serviceAccountUser` on the target
-   service account.
+   The identity that creates or updates the trigger must hold
+   `roles/iam.serviceAccountUser` on the target service account. The project's
+   Cloud Build service agent needs no extra grant while it holds its default
+   `roles/cloudbuild.serviceAgent`; if that was removed, grant it
+   `roles/iam.serviceAccountTokenCreator`.
 
 ## Safe rollout order
 

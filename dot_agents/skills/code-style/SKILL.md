@@ -97,4 +97,4 @@ Read a file only when its row matches the task.
 | `references/loops.md` | writing a retry, poll, paging loop, generator, stream, or recursion |
 | `references/enums.md` | modeling a closed set of states, or putting an enum in a schema or wire format |
 | `references/api.md` | designing or changing an API |
-| `references/shell.md` | writing or reviewing a shell script |
+| `references/shell.md` | considering, writing, or reviewing a shell script |

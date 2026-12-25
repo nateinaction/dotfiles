@@ -9,6 +9,11 @@ description: Go conventions and tooling (logging, context, testing, lint, depend
 - **Context:** any function that does I/O takes a `ctx`.
 - **Pub/Sub:** Watermill (`watermill-googlecloud`), one filtered subscription per
   consumer rather than consuming everything and discarding most.
+- **Database:** prefer [Bun](https://bun.uptrace.dev/) as a SQL-first query
+  builder and migration layer (matching `code-style`'s preference for
+  declarative data manipulation over an ORM).
+- **Dependencies:** pick actively maintained libraries after comparing
+  alternatives, favoring stronger community and developer support.
 
 ## Testing
 
@@ -27,5 +32,3 @@ description: Go conventions and tooling (logging, context, testing, lint, depend
 | File | Read it when |
 | --- | --- |
 | [references/setup.md](references/setup.md) | starting a project, or changing its lint, hooks, or flake |
-| [references/dependencies.md](references/dependencies.md) | adding or reviewing a dependency |
-| [references/database.md](references/database.md) | writing database code or migrations |

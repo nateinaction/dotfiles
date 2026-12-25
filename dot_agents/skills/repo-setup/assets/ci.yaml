@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -29,8 +29,11 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           range="$BASE..$HEAD"
-          # The first push of a branch has no base.
-          if [ "$BASE" = 0000000000000000000000000000000000000000 ]; then range="$HEAD"; fi
+          # gitleaks exits 0 on a range it can't resolve (initial push,
+          # force-push, or empty base), so scan full history then.
+          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            range="$HEAD"
+          fi
           nix develop -c gitleaks git --redact --log-opts="$range"
       - run: nix build --print-build-logs .#checks.x86_64-linux.pre-commit
 

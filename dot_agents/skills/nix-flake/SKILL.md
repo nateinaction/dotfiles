@@ -7,7 +7,7 @@ description: Writing and maintaining a repo's flake.nix (dev shell, git hooks, c
 
 ## New flake
 
-Copy [assets/flake.nix](assets/flake.nix) and [assets/dot_envrc](assets/dot_envrc)
+Copy [assets/flake.nix](assets/flake.nix) and [assets/envrc](assets/envrc)
 (as `.envrc`), set the description, and add `.direnv/`, `result*`, and
 `.pre-commit-config.yaml` to `.gitignore`. Then `git add` and
 `nix flake check`.

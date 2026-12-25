@@ -24,17 +24,19 @@ formatters:
 linters:
   exclusions:
     rules:
+      # Ginkgo/Gomega specs use dot imports.
       - linters:
           - revive
         text: should not use dot imports
         path: _test\.go
+      # Table-driven and Ginkgo specs are long and repeat fixtures.
       - linters:
           - funlen
           - gochecknoglobals
           - goconst
         path: _test\.go
   enable:
-  # DEFAULT: enabled by default checks, just leave that to see that they are enabled.
+    # DEFAULT: enabled by default checks, just leave that to see that they are enabled.
     - errcheck
     - govet
     - ineffassign
@@ -71,7 +73,6 @@ linters:
     - gochecknoglobals
     # Inits in most cases shouldn't be used. They have hard to predict behaviour and can cause confusion during debugging.
     - gochecknoinits
-    # We don't want to allow big if else statements and other cognitive complex functions. In most cases it is possible to write it a better way.
     # Find repeated strings that can be consts. We don't have to have magic values
     - goconst
     # Good tool for finding common code problems. Bugs/Performance etc.
@@ -79,7 +80,7 @@ linters:
     # Reduces complexity of functions. if else || && etc
     - gocyclo
     # We don't want to leave unfinished things in code. Warn about TODO FIXME etc.
-    # - godox # this is a newish codebase and we want to use TODOs
+    # - godox # enable once TODOs should fail CI
     # Printf-like functions should be named correctly
     - goprintffuncname
     # We want to be secure and protect our code
@@ -128,6 +129,7 @@ linters:
     - dupword
     - errname
     - fatcontext
+    # Avoid deeply branched or cognitively complex functions.
     - gocognit
     - gomoddirectives
     - intrange
@@ -143,10 +145,6 @@ linters:
     # Add empty lines to have better readability
     - wsl_v5
   settings:
-    modernize:
-      disable:
-        # Promoted-field struct literals read worse for k8s objects (TypeMeta/ObjectMeta).
-        - embedlit
     funlen:
       lines: 60
       ignore-comments: true
@@ -161,12 +159,4 @@ linters:
       # Do not allow unaliased imports of aliased packages.
       no-unaliased: true
       # Do not allow non-required aliases.
-      no-extra-aliases: false
-      alias:
-        - pkg: sigs.k8s.io/controller-runtime
-          alias: ctrl
-        # see https://github.com/julz/importas#use-regular-expression for details
-        - pkg: k8s.io/api/(\w+)/(v[\w\d]+)
-          alias: $1$2
-        - pkg: k8s.io/apimachinery/pkg/apis/(\w+)/(v[\w\d]+)
-          alias: $1$2
+      no-extra-aliases: true

@@ -2,6 +2,7 @@
 # ahead of it on PATH.
 .config/fish/conf.d/gcloud.env.fish
 
-# Merged into the code-style SKILL.md.
+# Merged into code-style/SKILL.md.
 .agents/skills/code-style/references/rigor.md
+# Renamed to code-style/references/api.md.
 .agents/skills/code-style/references/rest-aip.md

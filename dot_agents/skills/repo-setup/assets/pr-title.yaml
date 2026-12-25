@@ -29,4 +29,4 @@ jobs:
           # cog panics without a git user; the values are never used.
           git config user.name pr-title
           git config user.email pr-title@users.noreply.github.com
-          nix shell --inputs-from . nixpkgs#cocogitto -c cog verify "$TITLE"
+          nix shell --inputs-from . nixpkgs#cocogitto -c cog verify -- "$TITLE"

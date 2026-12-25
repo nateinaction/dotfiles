@@ -64,6 +64,8 @@ rust =
       }
     );
     test = craneLib.cargoNextest (common // { inherit cargoArtifacts; });
+    # nextest doesn't run doc tests.
+    doctest = craneLib.cargoDocTest (common // { inherit cargoArtifacts; });
     doc = craneLib.cargoDoc (
       common
       // {

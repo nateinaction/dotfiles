@@ -6,7 +6,8 @@ description: Infrastructure as code and Terraform rules (cloud choice, lockfiles
 # Infrastructure
 
 All infrastructure is code. GCP is the preferred cloud; use AWS or Azure for a
-specific need. For GCP, also load `gcp-infra`.
+specific need. For GCP Cloud Build triggers, service accounts, or IAM, also load
+`gcp-infra`.
 
 ## Terraform
 
