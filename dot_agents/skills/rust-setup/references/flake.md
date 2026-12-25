@@ -28,10 +28,22 @@ forAll =
   );
 ```
 
-In the outer `let`, one toolchain for shell, hooks, and builds:
+In the outer `let`, one toolchain for shell, hooks, and builds, pinned through
+`rust-overlay` in `flake.lock` so the compiler moves with `flake.lock` instead
+of drifting from a separate `rust-toolchain.toml`:
 
 ```nix
-rustToolchain = pkgs: pkgs.rust-bin.fromRustupToolchainFile ./rust-toolchain.toml;
+rustToolchain =
+  pkgs:
+  pkgs.rust-bin.stable.latest.minimal.override {
+    extensions = [
+      "clippy"
+      "rustfmt"
+      "rust-src"
+    ];
+    # Add cross targets here when building for another arch.
+    # targets = [ "thumbv8m.main-none-eabihf" ];
+  };
 
 rust =
   pkgs:

@@ -6,3 +6,5 @@
 .agents/skills/code-style/references/rigor.md
 # Renamed to code-style/references/api.md.
 .agents/skills/code-style/references/rest-aip.md
+# Rust toolchain is now defined in flake.nix via rust-overlay.
+.agents/skills/rust-setup/assets/rust-toolchain.toml

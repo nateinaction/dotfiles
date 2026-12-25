@@ -28,4 +28,7 @@ description: Renovate dependency updates and auto-merge. Use when adding or chan
 - **Go:** group `golang`, `golang-minor` and `golangci/golangci-lint`; either
   one bumped alone breaks CI. Where `go.mod` pins the toolchain, disable the
   dockerfile manager for `golang` base images.
+- **Rust:** define the toolchain in `flake.nix` via `rust-bin.stable.latest`
+  rather than `rust-toolchain.toml`, so `rust-overlay` in `flake.lock` and the
+  compiler update together in `lockFileMaintenance`.
 - The hosted app can't read a private container registry without credentials.
