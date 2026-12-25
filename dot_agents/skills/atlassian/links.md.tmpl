@@ -1,0 +1,17 @@
+{{- $proj := get . "work_jira_project" | default "PROJ" -}}
+# Jira links and wayfinding
+
+- **Map**: an Epic labelled `wayfinder:map`; tickets are its children
+  (`parent = {{ $proj }}-<map>`).
+- **Claim**: assign the ticket to `@me`.
+- **Block**: `acli jira workitem link create --out <blocked> --in <blocker> --type Blocks --yes`.
+  The flag names and success message are the inverse of the result: wire one
+  link, confirm it with
+  `acli jira workitem view <blocked> --fields '*all' --json | jaq .fields.issuelinks`
+  (blocked side shows "is blocked by"), then wire the rest. To reverse a link,
+  `link delete --id` it first; creating over an existing pair is a silent no-op.
+- **Read links**: only `view --fields '*all' --json` carries both directions.
+  `search --fields` rejects `issuelinks`, `link list` omits inward keys,
+  `search --fields key --json` returns nulls, and `view --fields` with a comma
+  list including `issuelinks` errors. To read a map's children, get the keys
+  with `search --fields summary`, then `view --fields '*all' --json` each.

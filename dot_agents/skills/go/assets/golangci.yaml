@@ -1,0 +1,162 @@
+# This file can be adjusted for your needs. If you need to exclude a linter,
+# comment it out and write an explanation of why you did it.
+# Remember to adjust the gci prefix to match your module path.
+version: "2"
+run:
+  timeout: 15m
+formatters:
+  enable:
+    - gci
+    # Code should be always gofmted
+    - gofmt
+    # gofumpt is stricter than gofmt but works well together
+    - gofumpt
+    - golines
+  settings:
+    gci:
+      sections:
+        - standard
+        - "prefix(github.com/your-name)"
+        - default
+      custom-order: true
+    golines:
+      max-len: 120
+linters:
+  exclusions:
+    rules:
+      # Ginkgo/Gomega specs use dot imports.
+      - linters:
+          - revive
+        text: should not use dot imports
+        path: _test\.go
+      # Table-driven and Ginkgo specs are long and repeat fixtures.
+      - linters:
+          - funlen
+          - gochecknoglobals
+          - goconst
+        path: _test\.go
+  enable:
+    # DEFAULT: enabled by default checks, just leave that to see that they are enabled.
+    - errcheck
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+    # OTHERS:
+    # Pass any slice as any in variadic function shouldn't have place.
+    - asasalint
+    # Check for dangerous unicode characters.
+    - bidichk
+    # Close http responses
+    - bodyclose
+    # We should use inherited context instead of declaring new
+    - contextcheck
+    # It will reduce package cyclomatic complexity. e.g forbid 20x if else statement
+    - cyclop
+    # Check for two duration multiplied
+    - durationcheck
+    # Check for common mistakes with errors
+    - errorlint
+    # Check exhaustiveness of enum switch statements.
+    - exhaustive
+    # Remove loop var copies since it is not needed since go 1.22
+    - copyloopvar
+    # Need to check type assert e.g _,ok := a.(int) and check if assert failed if !ok {handle error}
+    - forcetypeassert
+    # Max function size is 60 lines and 40 statements.
+    - funlen
+    # Lint ginkgo tests
+    - ginkgolinter
+    # Check if //go:... directives for compiler are valid
+    - gocheckcompilerdirectives
+    # Check if we have variables in global scope. This kind of variables can easily cause side effects.
+    - gochecknoglobals
+    # Inits in most cases shouldn't be used. They have hard to predict behaviour and can cause confusion during debugging.
+    - gochecknoinits
+    # Find repeated strings that can be consts. We don't have to have magic values
+    - goconst
+    # Good tool for finding common code problems. Bugs/Performance etc.
+    - gocritic
+    # Reduces complexity of functions. if else || && etc
+    - gocyclo
+    # We don't want to leave unfinished things in code. Warn about TODO FIXME etc.
+    # - godox # enable once TODOs should fail CI
+    # Printf-like functions should be named correctly
+    - goprintffuncname
+    # We want to be secure and protect our code
+    - gosec
+    # Consistent aliases of imports
+    - importas
+    # Interfaces shouldn't be too big
+    - interfacebloat
+    # Code lines should be less than 120 length
+    - lll
+    # slices that are declared with non zero size and are appended later
+    - makezero
+    # Find common typos in english
+    - misspell
+    # We should specify name of fields in structs that are marshalled to not break contracts by mistake
+    - musttag
+    # We shouldn't use naked return statements in longer functions
+    - nakedret
+    # If statements shouldn't be deeply nested
+    - nestif
+    # If we have an error we should return it in most of the cases
+    - nilerr
+    # We should always return at least one non nil value correctValue/error.
+    - nilnil
+    # http requests should always be sent with ctx
+    - noctx
+    # Look for slices that could be preallocated -> it is faster
+    - prealloc
+    # We don't want to shadow predeclared functions. E.g don't want to have type int struct{}
+    - predeclared
+    # We don't want to reassign package functions like io.EOF = nil
+    - reassign
+    # Golang linter
+    - revive
+    # In tests we should use t.Setenv instead of os.Setenv
+    - usetesting
+    # Functions should not have unused params
+    - unparam
+    # We should use correct stdlib vars instead of values. Like http request code values.
+    - usestdlibvars
+    # We don't need to assign values if it won't be used ever
+    - wastedassign
+    # Detect trailing whitespaces
+    - whitespace
+    # Additional linters:
+    - dupword
+    - errname
+    - fatcontext
+    # Avoid deeply branched or cognitively complex functions.
+    - gocognit
+    - gomoddirectives
+    - intrange
+    - modernize
+    - nilnesserr
+    - nolintlint
+    - perfsprint
+    - recvcheck
+    - sloglint
+    - unconvert
+    - mnd
+    - dupl
+    # Add empty lines to have better readability
+    - wsl_v5
+  settings:
+    funlen:
+      lines: 60
+      ignore-comments: true
+    goconst:
+      min-occurrences: 5
+    wsl_v5:
+      allow-first-in-block: true
+      allow-whole-block: false
+      branch-max-lines: 2
+    # Import aliases
+    importas:
+      # Do not allow unaliased imports of aliased packages.
+      no-unaliased: true
+      # Do not allow non-required aliases.
+      no-extra-aliases: true

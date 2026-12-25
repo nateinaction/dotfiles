@@ -52,13 +52,19 @@ jobs:
           PUSH_BEFORE: ${{ github.event.before }}
           PUSH_SHA: ${{ github.sha }}
         run: |
-          zero_sha="0000000000000000000000000000000000000000"
           if [ "$EVENT_NAME" = "pull_request" ]; then
-            log_opts="${PR_BASE}..${PR_HEAD}"
-          elif [ -z "$PUSH_BEFORE" ] || [ "$PUSH_BEFORE" = "$zero_sha" ]; then
-            log_opts="$PUSH_SHA"
+            base="$PR_BASE"
+            head="$PR_HEAD"
           else
-            log_opts="${PUSH_BEFORE}..${PUSH_SHA}"
+            base="$PUSH_BEFORE"
+            head="$PUSH_SHA"
+          fi
+          # gitleaks exits 0 on a range it can't resolve (initial push,
+          # force-push, or empty base), so scan full history then.
+          if git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            log_opts="${base}..${head}"
+          else
+            log_opts="$head"
           fi
           nix shell --inputs-from . nixpkgs#gitleaks -c gitleaks git --redact --log-opts="$log_opts"
 

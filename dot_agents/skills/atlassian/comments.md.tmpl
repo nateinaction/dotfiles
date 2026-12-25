@@ -1,4 +1,3 @@
-{{- $site := get . "work_atlassian_site" | default "https://example.atlassian.net" -}}
 {{- $proj := get . "work_jira_project" | default "PROJ" -}}
 # Writing Jira comments
 
@@ -8,28 +7,15 @@ paragraphs, tables, lists, code formatting.
 
 ## Posting
 
-Jira stores a plain-text `--body` as a single paragraph, so Markdown arrives as
-literal `|`, `#` and `-` characters in one block of text. Write the comment in
-Markdown, convert it to ADF, and post the ADF:
+Convert to ADF as in [SKILL.md](SKILL.md), then:
 
 ```sh
-md2adf=~/.agents/skills/atlassian/scripts/md2adf.py
-$md2adf --site {{ $site }} --project {{ $proj }} < comment.md > comment.json
-acli jira workitem comment create --key {{ $proj }}-<number> --body-file comment.json
+acli jira workitem comment create --key {{ $proj }}-<number> --body-file out.json
 ```
 
-- **Edit** a comment in place with
-  `acli jira workitem comment update --key {{ $proj }}-<number> --id <id> --body-adf comment.json`.
-  It notifies watchers only with `--notify`. Get the id from
-  `acli jira workitem comment list --key {{ $proj }}-<number> --json`.
-- The script's docstring lists the supported Markdown. Mermaid, images and
-  HTML are outside it; draw trees and call graphs in a fenced code block.
-- Write ticket keys bare (`{{ $proj }}-1234`); `--project` turns them into smart
-  links that show the ticket's title and status. Pass `--project` once per
-  project you reference.
-- Ticket descriptions are ADF too: convert the same way and set the result as
-  `description` in the create JSON
-  (`jq --slurpfile d desc.json '.description = $d[0]' workitem.json`).
+To edit in place, use
+`acli jira workitem comment update --key {{ $proj }}-<number> --id <id> --body-adf out.json`
+(`--notify` to notify watchers); `comment list --json` gives the id.
 
 ## Shape
 
