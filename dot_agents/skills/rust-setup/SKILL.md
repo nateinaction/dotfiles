@@ -14,8 +14,8 @@ hardware crates are thin shells over them. `fuzz/` is its own workspace.
 ## New project
 
 1. Copy [assets/](assets/) to the repo root and add `target/` to `.gitignore`.
-   Set `rust-toolchain.toml` to the current stable release and `rust-version`
-   to match; add any cross targets there and to `deny.toml`.
+   Set `rust-version` in `Cargo.toml` to the MSRV, and add any cross targets
+   to `flake.nix` and `deny.toml`.
 2. Each crate inherits: `edition.workspace = true` (likewise `version`,
    `rust-version`, `publish`) and `[lints] workspace = true`. Once a license is
    chosen, set `license` in `[workspace.package]` and inherit it too. Shared
