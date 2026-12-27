@@ -41,7 +41,8 @@ Ask which license, or whether the repo is private, rather than picking one.
    approval first. Create the `main` ruleset requiring CI checks before enabling
    auto-merge (add any language jobs, such as `deny` or `go`, to
    `required_status_checks`), otherwise Renovate auto-merges untested; then set
-   squash merges titled from the PR (the release job reads them) and auto-merge:
+   squash merges titled from the PR (the release job reads them), auto-merge,
+   and automatic head branch deletion:
 
    ```sh
    gh api -X POST "repos/{owner}/{repo}/rulesets" --input - <<'EOF'
@@ -68,7 +69,8 @@ Ask which license, or whether the repo is private, rather than picking one.
 
    gh api -X PATCH "repos/{owner}/{repo}" -F allow_squash_merge=true \
      -F allow_merge_commit=false -F allow_rebase_merge=false \
-     -f squash_merge_commit_title=PR_TITLE -F allow_auto_merge=true
+     -f squash_merge_commit_title=PR_TITLE -F allow_auto_merge=true \
+     -F delete_branch_on_merge=true
    ```
 
 Done when `nix flake check` passes locally, every file above that applies
