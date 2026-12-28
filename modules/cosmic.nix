@@ -101,7 +101,7 @@ let
     "com.system76.CosmicSettings/v1/system_locales" = ''
       [
           "es_US.utf8",
-          "en_US.UTF-8",
+          "en_US.utf8",
       ]
     '';
   };
