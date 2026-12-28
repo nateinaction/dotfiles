@@ -1,30 +1,76 @@
-# Dotfiles
+# dotfiles
 
-## Prerequisites
+Cross-platform standalone **Home Manager** flake managing user packages, dotfiles, agent skills, COSMIC desktop settings, and native Firefox across Linux ([`stableOS`](https://github.com/nateinaction/stableOS)) and macOS (including MDM-managed work MacBooks without `nix-darwin`).
 
-Install the following before running `chezmoi apply`:
+## Usage
 
-- [Chezmoi](https://www.chezmoi.io/install/)
-- [1Password CLI](https://www.1password.dev/cli/get-started#install)
-
-## Work configuration
-
-Some dotfiles include work-specific aliases, packages, and secrets that are
-only applied on work machines. During `chezmoi init`, you will be prompted:
-
-```text
-Is this a work machine? (yes/no)
-```
-
-Answering **yes** prompts for employer-specific values (stored locally in
-`~/.config/chezmoi/chezmoi.toml`, outside this public repo) and enables:
-
-- **Aliases/Secrets** -- work-specific shell configs in `~/.config/fish/conf.d/`
-- **Packages** -- additional Nix packages defined in `~/.config/user-packages/work.nix`
-- **Agent skills & plugins** -- work Jira/Atlassian skill and internal Claude marketplace/plugins
-
-To change the setting later, re-run:
+Apply a profile directly with standalone Home Manager:
 
 ```sh
-chezmoi init
+# Linux desktop (stableOS / COSMIC)
+home-manager switch --flake github:nateinaction/dotfiles#linux-desktop
+
+# Linux headless / server
+home-manager switch --flake github:nateinaction/dotfiles#linux-headless
+
+# Personal macOS (Apple Silicon)
+home-manager switch --flake github:nateinaction/dotfiles#darwin
+```
+
+### Private work wrapper flake (`dotfiles-work`)
+
+This repository stays public by exposing a typed `dotfiles.work.*` Home Manager module with safe empty defaults. On work machines, a small private wrapper flake imports `nateinaction/dotfiles` and supplies employer values:
+
+```nix
+{
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    home-manager = {
+      url = "github:nix-community/home-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    dotfiles.url = "github:nateinaction/dotfiles";
+  };
+
+  outputs = { home-manager, dotfiles, ... }: {
+    homeConfigurations.work = home-manager.lib.homeManagerConfiguration {
+      pkgs = import dotfiles.inputs.nixpkgs {
+        system = "aarch64-darwin";
+        config.allowUnfree = true;
+      };
+      extraSpecialArgs = { inherit (dotfiles) inputs; };
+      modules = [
+        dotfiles.homeManagerModules.darwin-work
+        {
+          home = {
+            username = "ngay";
+            homeDirectory = "/Users/ngay";
+          };
+          dotfiles.work = {
+            enable = true;
+            gcpProject = "my-work-gcp-project";
+            goprivate = "github.com/my-org/*";
+            atlassianSite = "https://my-org.atlassian.net";
+            jiraProject = "TEAM";
+          };
+        }
+      ];
+    };
+  };
+}
+```
+
+## Structure
+
+- `flake.nix` / `flake.lock`: `homeManagerModules`, `homeConfigurations`, custom `packages`, `checks`, `formatter`, and `devShells`
+- `modules/`: composable Home Manager modules (`default.nix` base, `work.nix`, `firefox.nix`, `linux.nix`, `cosmic.nix`, `darwin.nix`, and `profiles/*`)
+- `packages/default.nix`: SHA-256-pinned official upstream derivations (`opencode-v2`, `grok-build`, Darwin `ollama-mlx`)
+- `config/`: plain static dotfiles, shell configs, and agent skills
+- `tests/`: Python unit tests (`test_md2adf.py`, `test_scripts.py`)
+
+## Verification
+
+```sh
+nix run .#check   # pre-commit + unit tests + evaluation of all homeConfigurations
+nix fmt           # format .nix, .toml, and .py files
 ```

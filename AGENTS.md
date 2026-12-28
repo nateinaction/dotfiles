@@ -1,6 +1,6 @@
 # Dotfiles Repo Guide
 
-Chezmoi-managed dotfiles with Nix-managed dev tooling (`flake.nix`) and per-user CLI packages (`dot_config/user-packages/flake.nix`).
+Standalone **Home Manager** flake managing cross-platform user dotfiles, packages, agent skills, COSMIC desktop settings, and native Firefox configuration across Linux (`stableOS`) and macOS.
 
 ## Verify and format
 
@@ -16,26 +16,27 @@ Auto-format Nix, TOML, and Python files in place:
 nix fmt
 ```
 
-Iterate on a single check during edits (`SYS=$(nix eval --impure --raw --expr builtins.currentSystem)`):
+Iterate on individual checks (`SYS=$(nix eval --impure --raw --expr builtins.currentSystem)`):
 
-- `nix build --print-build-logs ".#checks.$SYS.pre-commit"` (static linters, format checks, workflow lint)
-- `nix build --print-build-logs ".#checks.$SYS.templates"` (chezmoi render + post-render syntax checks)
-- `nix build --print-build-logs ".#checks.$SYS.invariants"` (repo guardrails)
+- `nix build --print-build-logs ".#checks.$SYS.pre-commit"` (static linters, format checks, workflow lint, fish syntax)
 - `nix build --print-build-logs ".#checks.$SYS.tests"` (unit tests in `tests/test_*.py`)
-- `nix run .#check-user-packages` (eval `dot_config/user-packages` `.drvPath` across the matrix)
+- `nix flake check --no-build --all-systems` (validate flake schema across all systems)
+- `nix run .#check-home-configs` (evaluate `.activationPackage.drvPath` across every `homeConfigurations.*` profile)
 
 ## Target matrix
 
-Templates, invariants, and `user-packages` target three machine profiles (defined in `tests/chezmoi_harness.py` and `tests/check_user_packages.sh`):
+`homeConfigurations` validates all target machine profiles offline:
 
-- Linux non-work (`x86_64-linux` / `aarch64-linux`, `work = false`)
-- Darwin non-work (`aarch64-darwin`, `work = false`)
-- Darwin work (`aarch64-darwin`, `work = true`, tested with both empty and populated optional `work_*` fields)
+- `linux-desktop` (`x86_64-linux`): `base` + `linux` (desktop, XDG, 1Password autostart, Butler Flatpak, Discord) + `cosmic` + native `firefox`
+- `linux-headless` (`x86_64-linux`) and `linux-arm64` (`aarch64-linux`): `base` + headless `linux`
+- `darwin` (`aarch64-darwin`): `base` + `darwin` (`mac-app-util`, `ollama-mlx`, `pinentry_mac`) + `firefox`
+- `darwin-work` and `darwin-work-example` (`aarch64-darwin`): `darwin` + `dotfiles.work` (both empty defaults and populated example values)
 
 ## Repo invariants
 
-- List every non-dotfile root entry meant for repo tooling (docs, scripts, configs) in `.chezmoiignore` so `chezmoi apply` deploys only dotfiles into `~/`.
-- Declare every `work_*` template variable in `.chezmoi.toml.tmpl`, and read optional keys via `get . "work_..."`.
-- Keep `run_onchange_install-user-packages.sh.tmpl` hashing every file under `dot_config/user-packages/` (except `flatpaks.txt`, which `run_onchange_install-flatpaks.sh.tmpl` hashes).
-- Keep `dot_config/user-packages/work.nix` optional: `dot_config/user-packages/flake.nix` imports it conditionally because personal machines skip it via `.chezmoiignore`.
-- Keep all `checks.*` offline and hermetic; external downloads in `.chezmoiexternal.toml` are excluded during render tests.
+- **Public repo stays employer-free:** never commit real employer GCP projects, `GOPRIVATE` patterns, Atlassian URLs, Jira project keys, or internal plugin repos. Define typed options with safe empty/example defaults in `modules/work.nix` and pass real values from a private `dotfiles-work` wrapper flake.
+- **Plain config files first:** keep static tool configs under `config/` and reference them via `xdg.configFile` / `home.file`.
+- **Self-mutating configs stay writable:** `~/.claude/settings.json` and COSMIC `.ron` files under `~/.config/cosmic/` are deployed via Home Manager activation copies (`install -m ...`), never read-only `/nix/store` symlinks.
+- **No secrets in `/nix/store`:** keep secrets fetched on demand via `with-secret` (`op read`).
+- **Package source trust order:** prefer `nixpkgs` or SHA-256-pinned official `fetchurl` derivations (`packages/default.nix`) first; use verified Flathub (`nix-flatpak`) only where Linux sandboxing is desired; reserve macOS vendor installers / Homebrew Casks strictly for apps where `/nix/store` breaks Apple code signing, Touch ID, TCC, or Network Extensions.
+- **Keep checks offline and hermetic:** `git add` any new file before running `nix flake check`.
