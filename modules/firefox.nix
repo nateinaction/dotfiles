@@ -34,6 +34,14 @@ in
       enable = true;
       inherit (cfg) package;
 
+      # Mozilla does not publish an es-US Firefox UI language pack; install
+      # es-MX (closest North American Spanish) alongside en-US so
+      # RequestedLocales resolves es-US -> es-MX -> en-US cleanly.
+      languagePacks = lib.mkIf (cfg.package != null) [
+        "es-MX"
+        "en-US"
+      ];
+
       policies = {
         DisableTelemetry = true;
         DisableFirefoxStudies = true;
@@ -41,6 +49,11 @@ in
         DisplayBookmarksToolbar = "never";
         OfferToSaveLogins = false;
         PasswordManagerEnabled = false;
+        RequestedLocales = [
+          "es-US"
+          "es-MX"
+          "en-US"
+        ];
         ExtensionSettings = {
           "uBlock0@raymondhill.net" = amoExtension "ublock-origin";
           "{d634138d-c276-4fc8-924b-40a0ea21d284}" = amoExtension "1password-x-password-manager" // {
@@ -169,6 +182,8 @@ in
             newElementCount = 3;
           };
           "dom.security.https_only_mode" = true;
+          "intl.accept_languages" = "es-US, es, en-US, en";
+          "intl.locale.requested" = "es-US,es-MX,en-US";
           "signon.rememberSignons" = false;
         };
       };

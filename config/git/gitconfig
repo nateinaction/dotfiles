@@ -1,3 +1,7 @@
+[user]
+	name = Nate Gay
+	email = email@n8.gay
+	signingkey = email@n8.gay
 [core]
 	excludesFile = ~/.gitignore
 	editor = ~/.nix-profile/bin/hx
