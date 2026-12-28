@@ -30,9 +30,10 @@ oxlint = {
 When browser production code and Node tests live in the same zero-`node_modules` repo:
 
 - Keep root `tsconfig.json` covering both production and test `.ts` files (plus a minimal `tests/node.d.ts`), so editors and `oxlint --type-aware --type-check` see every file under the same strict options.
-- Add a tiny `tsconfig.app.json` (`extends: "./tsconfig.json"`, excluding `**/*.test.ts` and `tests/`) and run `tsc --project tsconfig.app.json` first to guarantee Node globals never leak into browser code.
+- Add `tsconfig.app.json` (`extends: "./tsconfig.json"`, excluding `**/*.test.ts` and `tests/`) to guarantee Node globals never leak into browser code.
+- If pure core modules share the repo with browser UI code, also add `tsconfig.core.json` (`extends: "./tsconfig.json"`, `"lib": ["es2023"]` without `dom`, including only core modules and excluding `**/*.test.ts`) and check all three with `tsc`.
 
-Add a check derivation using `pkgs.lib.fileset.toSource` so doc edits skip rebuilds:
+Add a check derivation using `pkgs.lib.fileset.toSource` so doc edits skip rebuilds (include `./tsconfig.core.json` and `tsc --project tsconfig.core.json` when using a core tsconfig):
 
 ```nix
 types-and-tests =
@@ -44,6 +45,7 @@ types-and-tests =
         ./tests
         ./tsconfig.app.json
         ./tsconfig.json
+        # ./tsconfig.core.json
       ];
     };
   in
@@ -56,6 +58,7 @@ types-and-tests =
     }
     ''
       cd ${src}
+      # tsc --project tsconfig.core.json
       tsc --project tsconfig.app.json
       tsc --project tsconfig.json
       node --test "src/**/*.test.ts" "tests/**/*.test.ts"
