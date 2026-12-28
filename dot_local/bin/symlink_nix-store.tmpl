@@ -1,4 +1,0 @@
-{{- /* Fedora's nix-core ships no nix-store; nix acts as it when invoked by that name. Empty means no link. */ -}}
-{{- if and (stat "/usr/bin/nix") (not (lstat "/usr/bin/nix-store")) -}}
-/usr/bin/nix
-{{- end -}}

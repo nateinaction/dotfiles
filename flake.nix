@@ -1,17 +1,42 @@
 {
-  description = "chezmoi dotfiles development environment";
+  description = "Cross-platform standalone Home Manager dotfiles and user packages";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+
+    # azure-cli (work profile) occasionally breaks against nixpkgs-unstable's
+    # python3Packages.fabric/invoke pin; keep this fallback pin until fixed upstream.
+    nixpkgs-azure.url = "github:NixOS/nixpkgs/319e4cebef10cbb636c6ea392137b52ad105336a";
+
+    home-manager = {
+      url = "github:nix-community/home-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     git-hooks = {
       url = "github:cachix/git-hooks.nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    mac-app-util = {
+      url = "github:hraban/mac-app-util";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    nix-flatpak.url = "github:gmodena/nix-flatpak";
+
+    # Pinned to a specific commit so unreviewed upstream edits are never
+    # auto-pulled into agent instructions; bump intentionally after review.
+    mattpocock-skills = {
+      url = "github:mattpocock/skills/6634aff3416b6cd9cc6ac825ab68349096ff35eb";
+      flake = false;
+    };
   };
 
   outputs =
-    {
+    inputs@{
       nixpkgs,
+      home-manager,
       git-hooks,
       ...
     }:
@@ -23,15 +48,40 @@
       ];
       forAll = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
 
-      # The repo's lint, format, and security hooks, defined once. The dev shell
-      # installs them as git hooks and `checks.pre-commit` runs the same set over
-      # the whole tree (CI and `nix flake check`). git-hooks.nix writes
-      # `.pre-commit-config.yaml` (gitignored) and takes every tool from this
-      # flake's locked nixpkgs, eliminating mutable upstream hook tags.
-      #
-      # Hooks that read git state (staged diff) cannot run inside the Nix build
-      # sandbox for `checks.pre-commit`, so `withGit` enables them in the
-      # installed git hook only (CI runs gitleaks over the commit range directly).
+      pkgsFor =
+        system:
+        import nixpkgs {
+          inherit system;
+          # User tools (claude-code, antigravity, obsidian, discord, grok) are unfree.
+          config.allowUnfree = true;
+        };
+
+      mkHome =
+        {
+          system,
+          username ? "ngay",
+          homeDirectory ? (
+            if nixpkgs.lib.hasSuffix "darwin" system then "/Users/${username}" else "/home/${username}"
+          ),
+          modules,
+        }:
+        home-manager.lib.homeManagerConfiguration {
+          pkgs = pkgsFor system;
+          extraSpecialArgs = {
+            inherit inputs;
+          };
+          modules = [
+            {
+              home = {
+                inherit username homeDirectory;
+              };
+            }
+          ]
+          ++ modules;
+        };
+
+      # Single hook definition shared between the local dev shell (git hooks)
+      # and CI (`checks.<system>.pre-commit`).
       hooksFor =
         pkgs:
         { withGit }:
@@ -62,10 +112,7 @@
             };
             shellcheck = {
               enable = true;
-              excludes = [
-                "^\\.envrc$"
-                "\\.tmpl$"
-              ];
+              excludes = [ "^\\.envrc$" ];
             };
             actionlint.enable = true;
             zizmor = {
@@ -102,70 +149,94 @@
           hooks = shared // nixpkgs.lib.optionalAttrs withGit gitOnly;
         };
 
-      checkUserPackagesApp =
+      homeModules = {
+        default = ./modules;
+        base = ./modules;
+        linux = ./modules/linux.nix;
+        cosmic = ./modules/cosmic.nix;
+        darwin = ./modules/darwin.nix;
+        firefox = ./modules/firefox.nix;
+        work = ./modules/work.nix;
+        linux-desktop = ./modules/profiles/linux-desktop.nix;
+        linux-headless = ./modules/profiles/linux-headless.nix;
+        darwin-personal = ./modules/profiles/darwin.nix;
+        darwin-work = ./modules/profiles/darwin-work.nix;
+      };
+
+      homeConfigs = {
+        linux-desktop = mkHome {
+          system = "x86_64-linux";
+          modules = [ ./modules/profiles/linux-desktop.nix ];
+        };
+        linux-headless = mkHome {
+          system = "x86_64-linux";
+          modules = [ ./modules/profiles/linux-headless.nix ];
+        };
+        linux-arm64 = mkHome {
+          system = "aarch64-linux";
+          modules = [ ./modules/profiles/linux-headless.nix ];
+        };
+        darwin = mkHome {
+          system = "aarch64-darwin";
+          modules = [ ./modules/profiles/darwin.nix ];
+        };
+        darwin-work = mkHome {
+          system = "aarch64-darwin";
+          modules = [ ./modules/profiles/darwin-work.nix ];
+        };
+        # Exercises all populated dotfiles.work.* code paths in CI without
+        # storing real employer values in this public repository.
+        darwin-work-example = mkHome {
+          system = "aarch64-darwin";
+          modules = [
+            ./modules/profiles/darwin-work.nix
+            {
+              dotfiles.work = {
+                gcpProject = "example-gcp-project";
+                goprivate = "github.com/example-org/*";
+                atlassianSite = "https://example.atlassian.net";
+                jiraProject = "EX";
+                claudeMarketplaceName = "example-market";
+                claudeMarketplaceRepo = "example-org/claude-plugins";
+                claudePlugins = [ "example-plugin@example-market" ];
+              };
+            }
+          ];
+        };
+      };
+
+      checkConfigsApp =
         pkgs:
         pkgs.writeShellApplication {
-          name = "check-user-packages";
+          name = "check-home-configs";
           runtimeInputs = [
-            pkgs.bash
-            pkgs.coreutils
+            pkgs.jaq
+            pkgs.nix
           ];
           text = ''
-            exec bash ${./tests/check_user_packages.sh} "$@"
-          '';
-        };
-
-      checkAllApp =
-        pkgs:
-        pkgs.writeShellApplication {
-          name = "check-all";
-          runtimeInputs = [ (checkUserPackagesApp pkgs) ];
-          text = ''
-            nix --extra-experimental-features "nix-command flakes" flake check --print-build-logs
-            check-user-packages "$@"
+            set -euo pipefail
+            for name in $(nix eval --json .#homeConfigurations --apply builtins.attrNames | jaq -r '.[]'); do
+              printf '%s: ' "$name"
+              nix eval --raw ".#homeConfigurations.$name.activationPackage.drvPath"
+              echo ""
+            done
           '';
         };
     in
     {
+      homeManagerModules = homeModules;
+      homeConfigurations = homeConfigs;
+
+      packages = nixpkgs.lib.genAttrs systems (system: import ./packages { pkgs = pkgsFor system; });
+
       checks = forAll (pkgs: {
         pre-commit = hooksFor pkgs { withGit = false; };
-
-        templates =
-          pkgs.runCommand "check-templates"
-            {
-              nativeBuildInputs = [
-                pkgs.bash
-                pkgs.chezmoi
-                pkgs.fish
-                pkgs.python3
-                pkgs.shellcheck
-                pkgs.zsh
-              ];
-            }
-            ''
-              python3 ${./.}/tests/check_templates.py ${./.}
-              touch "$out"
-            '';
-
-        invariants =
-          pkgs.runCommand "check-invariants"
-            {
-              nativeBuildInputs = [
-                pkgs.chezmoi
-                pkgs.python3
-              ];
-            }
-            ''
-              python3 ${./.}/tests/check_invariants.py ${./.}
-              touch "$out"
-            '';
 
         tests =
           pkgs.runCommand "check-tests"
             {
               nativeBuildInputs = [
                 pkgs.bash
-                pkgs.chezmoi
                 pkgs.jaq
                 pkgs.python3
               ];
@@ -204,15 +275,27 @@
       );
 
       apps = forAll (pkgs: {
-        check-user-packages = {
+        check-home-configs = {
           type = "app";
-          program = "${checkUserPackagesApp pkgs}/bin/check-user-packages";
-          meta.description = "Evaluate dot_config/user-packages across the target machine matrix";
+          program = "${checkConfigsApp pkgs}/bin/check-home-configs";
+          meta.description = "Evaluate activationPackage.drvPath for every homeConfiguration";
         };
         check = {
           type = "app";
-          program = "${checkAllApp pkgs}/bin/check-all";
-          meta.description = "Run all flake checks and evaluate user-packages";
+          program = "${
+            pkgs.writeShellApplication {
+              name = "check-all";
+              runtimeInputs = [
+                (checkConfigsApp pkgs)
+                pkgs.nix
+              ];
+              text = ''
+                nix flake check --print-build-logs
+                check-home-configs
+              '';
+            }
+          }/bin/check-all";
+          meta.description = "Run all flake checks and evaluate every homeConfiguration";
         };
       });
 
@@ -224,9 +307,9 @@
         {
           default = pkgs.mkShell {
             packages = hooks.enabledPackages ++ [
-              pkgs.chezmoi
               pkgs.fish
               pkgs.gitleaks
+              pkgs.home-manager
               pkgs.jaq
               pkgs.python3
               pkgs.ruff
@@ -234,8 +317,6 @@
               pkgs.zsh
             ];
 
-            # Installs the git hooks (and links .pre-commit-config.yaml) on entry;
-            # CI runs the checks itself without mutating the runner's checkout.
             shellHook = ''
               if [ -z "''${CI:-}" ]; then
                 ${hooks.shellHook}

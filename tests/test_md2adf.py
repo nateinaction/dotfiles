@@ -1,4 +1,4 @@
-"""Unit tests for dot_agents/skills/atlassian/scripts/executable_md2adf.py."""
+"""Unit tests for config/agents/skills/atlassian/scripts/md2adf.py."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-MD2ADF_PATH = REPO_ROOT / "dot_agents/skills/atlassian/scripts/executable_md2adf.py"
+MD2ADF_PATH = REPO_ROOT / "config/agents/skills/atlassian/scripts/md2adf.py"
 
 
 def load_md2adf():

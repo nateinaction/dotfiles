@@ -68,38 +68,6 @@ jobs:
           fi
           nix shell --inputs-from . nixpkgs#gitleaks -c gitleaks git --redact --log-opts="$log_opts"
 
-  templates:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22
-
-      - name: Magic Nix Cache
-        uses: DeterminateSystems/magic-nix-cache-action@84c0677f58dcedf3b91f8223ce36a9ea5b3c84b7 # v15
-
-      - name: Render and validate chezmoi templates
-        run: nix build --print-build-logs .#checks.x86_64-linux.templates
-
-  invariants:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22
-
-      - name: Magic Nix Cache
-        uses: DeterminateSystems/magic-nix-cache-action@84c0677f58dcedf3b91f8223ce36a9ea5b3c84b7 # v15
-
-      - name: Verify repo invariants
-        run: nix build --print-build-logs .#checks.x86_64-linux.invariants
-
   tests:
     runs-on: ubuntu-latest
     steps:
@@ -116,7 +84,7 @@ jobs:
       - name: Run unit tests
         run: nix build --print-build-logs .#checks.x86_64-linux.tests
 
-  user-packages:
+  home-configs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -129,17 +97,17 @@ jobs:
       - name: Magic Nix Cache
         uses: DeterminateSystems/magic-nix-cache-action@84c0677f58dcedf3b91f8223ce36a9ea5b3c84b7 # v15
 
-      - name: Evaluate user-packages flake across matrix
-        run: nix run .#check-user-packages
+      - name: Validate flake schema and evaluate all Home Manager profiles
+        run: |
+          nix flake check --no-build --all-systems
+          nix run .#check-home-configs
 
   ci:
     needs:
       - pre-commit
       - secrets
-      - templates
-      - invariants
       - tests
-      - user-packages
+      - home-configs
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -147,10 +115,8 @@ jobs:
         env:
           PRE_COMMIT: ${{ needs.pre-commit.result }}
           SECRETS: ${{ needs.secrets.result }}
-          TEMPLATES: ${{ needs.templates.result }}
-          INVARIANTS: ${{ needs.invariants.result }}
           TESTS: ${{ needs.tests.result }}
-          USER_PACKAGES: ${{ needs.user-packages.result }}
+          HOME_CONFIGS: ${{ needs.home-configs.result }}
         run: |
           {
             echo "### CI Summary"
@@ -159,14 +125,12 @@ jobs:
             echo "| --- | --- |"
             echo "| pre-commit | ${PRE_COMMIT} |"
             echo "| secrets | ${SECRETS} |"
-            echo "| templates | ${TEMPLATES} |"
-            echo "| invariants | ${INVARIANTS} |"
             echo "| tests | ${TESTS} |"
-            echo "| user-packages | ${USER_PACKAGES} |"
+            echo "| home-configs | ${HOME_CONFIGS} |"
           } >> "$GITHUB_STEP_SUMMARY"
 
           failed=0
-          for status in "$PRE_COMMIT" "$SECRETS" "$TEMPLATES" "$INVARIANTS" "$TESTS" "$USER_PACKAGES"; do
+          for status in "$PRE_COMMIT" "$SECRETS" "$TESTS" "$HOME_CONFIGS"; do
             if [ "$status" != "success" ]; then
               failed=1
             fi

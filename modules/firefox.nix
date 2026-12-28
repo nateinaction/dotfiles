@@ -1,0 +1,96 @@
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  cfg = config.dotfiles.firefox;
+
+  amoExtension = slug: {
+    install_url = "https://addons.mozilla.org/firefox/downloads/latest/${slug}/latest.xpi";
+    installation_mode = "force_installed";
+  };
+in
+{
+  options.dotfiles.firefox = {
+    enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Enable declarative native Firefox with extensions, Kagi search, and preferences.";
+    };
+
+    package = lib.mkOption {
+      type = lib.types.nullOr lib.types.package;
+      default = pkgs.firefox;
+      defaultText = lib.literalExpression "pkgs.firefox";
+      description = "Firefox package to manage (set to null on macOS if falling back to an externally installed Firefox.app).";
+    };
+  };
+
+  config = lib.mkIf cfg.enable {
+    programs.firefox = {
+      enable = true;
+      inherit (cfg) package;
+
+      policies = {
+        DisableTelemetry = true;
+        DisableFirefoxStudies = true;
+        DisablePocket = true;
+        OfferToSaveLogins = false;
+        PasswordManagerEnabled = false;
+        ExtensionSettings = {
+          "uBlock0@raymondhill.net" = amoExtension "ublock-origin";
+          "{d634138d-c276-4fc8-924b-40a0ea21d284}" = amoExtension "1password-x-password-manager";
+          "search@kagi.com" = amoExtension "kagi-search-for-firefox";
+          "sponsorBlocker@ajay.app" = amoExtension "sponsorblock";
+          "addon@darkreader.org" = amoExtension "darkreader";
+          "{74145f27-f039-47ce-a470-a662b129930a}" = amoExtension "clearurls";
+          "jid1-BoFifL9Vbdl2zQ@jetpack" = amoExtension "decentraleyes";
+          "jid1-MnnxcxisBPnSXQ@jetpack" = amoExtension "privacy-badger17";
+          "{c2c003ee-bd69-42a2-b0e9-6f34222cb046}" = amoExtension "auto-tab-discard";
+          "{a138007c-5ff6-4d10-83d9-0afaf0efbe5e}" = amoExtension "history-cleaner";
+          "87677a2c52b84ad3a151a4a72f5bd3c4@jetpack" = amoExtension "grammarly-1";
+          "enhancerforyoutube@maximerf.addons.mozilla.org" = amoExtension "enhancer-for-youtube";
+          "jid1-93WyvpgvxzGATw@jetpack" = amoExtension "to-google-translate";
+          "{166411f2-402a-4bca-a3da-38b795ec8007}" = amoExtension "renewed-tab";
+        };
+      };
+
+      profiles.default = {
+        id = 0;
+        isDefault = true;
+
+        search = {
+          force = true;
+          default = "Kagi";
+          privateDefault = "Kagi";
+          engines = {
+            Kagi = {
+              urls = [
+                {
+                  template = "https://kagi.com/search";
+                  params = [
+                    {
+                      name = "q";
+                      value = "{searchTerms}";
+                    }
+                  ];
+                }
+              ];
+              definedAliases = [ "@k" ];
+            };
+          };
+        };
+
+        settings = {
+          "browser.aboutwelcome.didSeeFinalScreen" = true;
+          "browser.bookmarks.restore_default_bookmarks" = false;
+          "browser.contentblocking.category" = "strict";
+          "dom.security.https_only_mode" = true;
+          "signon.rememberSignons" = false;
+        };
+      };
+    };
+  };
+}

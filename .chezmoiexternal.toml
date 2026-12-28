@@ -1,9 +1,0 @@
-# Matt Pocock's skills, extracted outside ~/.agents/skills so the per-skill links
-# made by run_after_link-mattpocock-skills.sh are the only entries tools see.
-# Pinned to a specific commit so unreviewed upstream edits are never auto-pulled
-# into agent instructions; bump the SHA intentionally after reviewing diffs.
-[".agents/vendor/mattpocock-skills"]
-type = "archive"
-url = "https://github.com/mattpocock/skills/archive/6634aff3416b6cd9cc6ac825ab68349096ff35eb.tar.gz"
-stripComponents = 1
-exact = true
