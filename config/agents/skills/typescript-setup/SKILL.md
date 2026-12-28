@@ -22,7 +22,7 @@ Done when `nix flake check` passes with zero warnings.
 
 - **Toolchain:** `tsc --noEmit` for types, `oxlint --type-aware --type-check --deny-warnings --report-unused-disable-directives-severity error` (backed by `tsgolint`) for type-aware linting and fast pre-commit type checks, and `oxfmt` for formatting and import sorting. All three ship as standalone binaries in `nixpkgs` with no `node_modules` required.
 - **Suppressions:** fix the finding. Any `oxlint-disable-next-line` is scoped to the line and carries a written reason.
-- **Core purity:** add a `no-restricted-globals` override in `.oxlintrc.json` for pure modules when `tsconfig.json` includes `"dom"`.
+- **Core purity:** ban `Date` (`no-restricted-globals`) and `Math.random` (`no-restricted-properties`) in pure modules via `.oxlintrc.json` overrides. When `tsconfig.json` includes `"dom"`, also add a `tsconfig.core.json` with `"lib": ["es2023"]` (no `dom`) checked by `tsc` so `document`, `performance`, and `globalThis.*` DOM globals fail at compile time.
 - **Tests:** relax `complexity`, `max-lines-per-function`, `no-shadow`, and `typescript/no-non-null-assertion` only in test file `overrides`, matching `clippy.toml` and `golangci.yaml`.
 - **Alternatives:** if a full npm app needs custom ESLint plugins (such as `eslint-plugin-functional` or framework-specific rules), use ESLint flat config with `typescript-eslint` `strictTypeChecked` and Prettier instead.
 
