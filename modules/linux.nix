@@ -17,7 +17,7 @@ in
     desktop.enable = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Enable Linux desktop user integrations (XDG dirs/mimeApps, 1Password autostart, Discord, Butler Flatpak).";
+      description = "Enable Linux desktop user integrations (XDG dirs/mimeApps, 1Password autostart, Discord, Signal, Butler Flatpak).";
     };
 
     flatpak.enable = lib.mkOption {
@@ -38,7 +38,10 @@ in
     }
 
     (lib.mkIf cfg.desktop.enable {
-      home.packages = lib.optionals (pkgs.stdenv.hostPlatform.system == "x86_64-linux") [
+      home.packages = [
+        pkgs.signal-desktop
+      ]
+      ++ lib.optionals (pkgs.stdenv.hostPlatform.system == "x86_64-linux") [
         pkgs.discord
       ];
 
