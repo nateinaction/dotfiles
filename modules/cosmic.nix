@@ -55,8 +55,6 @@ let
     "com.system76.CosmicAppList/v1/favorites" = ''
       [
           "com.system76.CosmicFiles",
-          "firefox",
-          "Alacritty",
       ]
     '';
 
@@ -71,12 +69,33 @@ let
     "com.system76.CosmicPanel.Panel/v1/anchor_gap" = "false\n";
     "com.system76.CosmicPanel.Panel/v1/autohide" = "Never\n";
     "com.system76.CosmicPanel.Panel/v1/expand_to_edges" = "true\n";
+    "com.system76.CosmicPanel.Panel/v1/plugins_wings" = ''
+      Some(([
+          "com.system76.CosmicPanelWorkspacesButton",
+          "com.system76.CosmicPanelAppButton",
+      ], [
+          "com.system76.CosmicAppletStatusArea",
+          "com.system76.CosmicAppletTiling",
+          "com.system76.CosmicAppletAudio",
+          "com.system76.CosmicAppletBluetooth",
+          "com.system76.CosmicAppletNetwork",
+          "com.system76.CosmicAppletBattery",
+          "com.system76.CosmicAppletNotifications",
+          "com.system76.CosmicAppletPower",
+      ]))
+    '';
     "com.system76.CosmicPanel.Panel/v1/size" = "XS\n";
 
     "com.system76.CosmicPanel.Dock/v1/anchor" = "Left\n";
     "com.system76.CosmicPanel.Dock/v1/anchor_gap" = "true\n";
     "com.system76.CosmicPanel.Dock/v1/autohide" = "OnOverlap\n";
     "com.system76.CosmicPanel.Dock/v1/expand_to_edges" = "false\n";
+    "com.system76.CosmicPanel.Dock/v1/plugins_center" = ''
+      Some([
+          "com.system76.CosmicAppList",
+          "com.system76.CosmicAppletMinimize",
+      ])
+    '';
     "com.system76.CosmicPanel.Dock/v1/size" = "L\n";
 
     "com.system76.CosmicSettings/v1/system_locales" = ''

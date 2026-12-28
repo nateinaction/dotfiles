@@ -10,6 +10,7 @@ let
   amoExtension = slug: {
     install_url = "https://addons.mozilla.org/firefox/downloads/latest/${slug}/latest.xpi";
     installation_mode = "force_installed";
+    default_area = "menupanel";
   };
 in
 {
@@ -37,11 +38,14 @@ in
         DisableTelemetry = true;
         DisableFirefoxStudies = true;
         DisablePocket = true;
+        DisplayBookmarksToolbar = "never";
         OfferToSaveLogins = false;
         PasswordManagerEnabled = false;
         ExtensionSettings = {
           "uBlock0@raymondhill.net" = amoExtension "ublock-origin";
-          "{d634138d-c276-4fc8-924b-40a0ea21d284}" = amoExtension "1password-x-password-manager";
+          "{d634138d-c276-4fc8-924b-40a0ea21d284}" = amoExtension "1password-x-password-manager" // {
+            default_area = "navbar";
+          };
           "search@kagi.com" = amoExtension "kagi-search-for-firefox";
           "sponsorBlocker@ajay.app" = amoExtension "sponsorblock";
           "addon@darkreader.org" = amoExtension "darkreader";
@@ -87,6 +91,83 @@ in
           "browser.aboutwelcome.didSeeFinalScreen" = true;
           "browser.bookmarks.restore_default_bookmarks" = false;
           "browser.contentblocking.category" = "strict";
+          "browser.toolbars.bookmarks.visibility" = "never";
+          "browser.uiCustomization.state" = builtins.toJSON {
+            placements = {
+              widget-overflow-fixed-list = [ ];
+              unified-extensions-area = [
+                "search_kagi_com-browser-action"
+                "enhancerforyoutube_maximerf_addons_mozilla_org-browser-action"
+                "_74145f27-f039-47ce-a470-a662b129930a_-browser-action"
+                "addon_darkreader_org-browser-action"
+                "_c2c003ee-bd69-42a2-b0e9-6f34222cb046_-browser-action"
+                "_a138007c-5ff6-4d10-83d9-0afaf0efbe5e_-browser-action"
+                "jid1-bofifl9vbdl2zq_jetpack-browser-action"
+                "87677a2c52b84ad3a151a4a72f5bd3c4_jetpack-browser-action"
+                "jid1-mnnxcxisbpnsxq_jetpack-browser-action"
+                "ublock0_raymondhill_net-browser-action"
+                "sponsorblocker_ajay_app-browser-action"
+              ];
+              nav-bar = [
+                "sidebar-button"
+                "back-button"
+                "forward-button"
+                "stop-reload-button"
+                "customizableui-special-spring1"
+                "vertical-spacer"
+                "urlbar-container"
+                "customizableui-special-spring2"
+                "downloads-button"
+                "fxa-toolbar-menu-button"
+                "reset-pbm-toolbar-button"
+                "unified-extensions-button"
+                "_d634138d-c276-4fc8-924b-40a0ea21d284_-browser-action"
+              ];
+              toolbar-menubar = [ "menubar-items" ];
+              TabsToolbar = [
+                "tabbrowser-tabs"
+                "new-tab-button"
+                "customizableui-special-spring3"
+                "alltabs-button"
+                "smartwindow-group-tabs-button"
+                "ai-window-toggle"
+              ];
+              vertical-tabs = [ ];
+              PersonalToolbar = [
+                "import-button"
+                "personal-bookmarks"
+              ];
+            };
+            seen = [
+              "reset-pbm-toolbar-button"
+              "ai-window-toggle"
+              "smartwindow-group-tabs-button"
+              "developer-button"
+              "search_kagi_com-browser-action"
+              "jid1-mnnxcxisbpnsxq_jetpack-browser-action"
+              "ublock0_raymondhill_net-browser-action"
+              "sponsorblocker_ajay_app-browser-action"
+              "enhancerforyoutube_maximerf_addons_mozilla_org-browser-action"
+              "_74145f27-f039-47ce-a470-a662b129930a_-browser-action"
+              "addon_darkreader_org-browser-action"
+              "_c2c003ee-bd69-42a2-b0e9-6f34222cb046_-browser-action"
+              "_a138007c-5ff6-4d10-83d9-0afaf0efbe5e_-browser-action"
+              "jid1-bofifl9vbdl2zq_jetpack-browser-action"
+              "87677a2c52b84ad3a151a4a72f5bd3c4_jetpack-browser-action"
+              "_d634138d-c276-4fc8-924b-40a0ea21d284_-browser-action"
+              "screenshot-button"
+            ];
+            dirtyAreaCache = [
+              "nav-bar"
+              "TabsToolbar"
+              "vertical-tabs"
+              "unified-extensions-area"
+              "toolbar-menubar"
+              "PersonalToolbar"
+            ];
+            currentVersion = 28;
+            newElementCount = 3;
+          };
           "dom.security.https_only_mode" = true;
           "signon.rememberSignons" = false;
         };
