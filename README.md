@@ -1,13 +1,13 @@
 # dotfiles
 
-Cross-platform standalone **Home Manager** flake managing user packages, dotfiles, agent skills, COSMIC desktop settings, and native Firefox across Linux ([`stableOS`](https://github.com/nateinaction/stableOS)) and macOS (including MDM-managed work MacBooks without `nix-darwin`).
+Cross-platform standalone **Home Manager** flake managing user packages, dotfiles, agent skills, KDE Plasma desktop settings, and native Firefox across Linux ([`stableOS`](https://github.com/nateinaction/stableOS)) and macOS (including MDM-managed work MacBooks without `nix-darwin`).
 
 ## Usage
 
 Apply a profile directly with standalone Home Manager:
 
 ```sh
-# Linux desktop (stableOS / COSMIC)
+# Linux desktop (stableOS / KDE Plasma)
 home-manager switch --flake github:nateinaction/dotfiles#linux-desktop
 
 # Linux headless / server
@@ -63,7 +63,7 @@ This repository stays public by exposing a typed `dotfiles.work.*` Home Manager 
 ## Structure
 
 - `flake.nix` / `flake.lock`: `homeManagerModules`, `homeConfigurations`, custom `packages`, `checks`, `formatter`, and `devShells`
-- `modules/`: composable Home Manager modules (`default.nix` base, `work.nix`, `firefox.nix`, `linux.nix`, `cosmic.nix`, `darwin.nix`, and `profiles/*`)
+- `modules/`: composable Home Manager modules (`default.nix` base, `work.nix`, `firefox.nix`, `linux.nix`, `kde.nix`, `darwin.nix`, and `profiles/*`)
 - `packages/default.nix`: SHA-256-pinned official upstream derivations (`opencode-v2`, `grok-build`, Darwin `ollama-mlx`)
 - `config/`: plain static dotfiles, shell configs, and agent skills
 - `tests/`: Python unit tests (`test_md2adf.py`, `test_scripts.py`)

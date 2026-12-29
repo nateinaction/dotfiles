@@ -14,6 +14,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 STATUSLINE_SCRIPT = REPO_ROOT / "config/claude/statusline.sh"
 HERDR_HOOK_SCRIPT = REPO_ROOT / "config/claude/hooks/herdr-agent-state.sh"
+KWIN_OVERVIEW_SCRIPT = REPO_ROOT / "config/kde/kwin-overview-gesture.sh"
 
 
 def run_script(
@@ -120,6 +121,67 @@ class TestHerdrHook(unittest.TestCase):
             self.assertEqual(msg["method"], "pane.report_agent_session")
             self.assertEqual(msg["params"]["pane_id"], "pane-7")
             self.assertEqual(msg["params"]["agent_session_id"], "sess-123")
+
+
+class TestKwinOverviewGesture(unittest.TestCase):
+    def _run_with_stub_gdbus(
+        self, args: list[str], active_effects_output: str
+    ) -> tuple[subprocess.CompletedProcess[str], list[str]]:
+        with tempfile.TemporaryDirectory(prefix="kwin-gesture-") as tmp:
+            tmp_path = Path(tmp)
+            log_path = tmp_path / "calls.log"
+            stub_path = tmp_path / "gdbus"
+            stub_path.write_text(
+                "#!/bin/sh\n"
+                f'printf "%s\\n" "$*" >> "{log_path}"\n'
+                'case "$*" in\n'
+                "  *activeEffects*)\n"
+                f'    printf "%s\\n" "{active_effects_output}"\n'
+                "    ;;\n"
+                "esac\n",
+                encoding="utf-8",
+            )
+            stub_path.chmod(0o755)
+            env = {**os.environ, "GDBUS_BIN": str(stub_path)}
+            res = run_script(["sh", str(KWIN_OVERVIEW_SCRIPT), *args], env=env)
+            calls = (
+                log_path.read_text(encoding="utf-8").splitlines()
+                if log_path.exists()
+                else []
+            )
+            return res, calls
+
+    def test_open_invokes_overview_when_inactive(self) -> None:
+        res, calls = self._run_with_stub_gdbus(["open"], "(<@as []>,)")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(len(calls), 2)
+        self.assertIn("invokeShortcut Overview", calls[1])
+
+    def test_open_is_noop_when_already_active(self) -> None:
+        res, calls = self._run_with_stub_gdbus(["open"], "(<['blur', 'overview']>,)")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(len(calls), 1)
+
+    def test_close_invokes_overview_when_active(self) -> None:
+        res, calls = self._run_with_stub_gdbus(["close"], "(<['overview']>,)")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(len(calls), 2)
+        self.assertIn("invokeShortcut Overview", calls[1])
+
+    def test_close_is_noop_when_inactive(self) -> None:
+        res, calls = self._run_with_stub_gdbus(["close"], "(<['blur']>,)")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(len(calls), 1)
+
+    def test_invalid_action_fails_closed(self) -> None:
+        res, calls = self._run_with_stub_gdbus(["toggle"], "(<@as []>,)")
+        self.assertEqual(res.returncode, 2)
+        self.assertEqual(calls, [])
+
+    def test_missing_action_fails_closed(self) -> None:
+        res, calls = self._run_with_stub_gdbus([], "(<@as []>,)")
+        self.assertEqual(res.returncode, 2)
+        self.assertEqual(calls, [])
 
 
 if __name__ == "__main__":

@@ -25,6 +25,12 @@
 
     nix-flatpak.url = "github:gmodena/nix-flatpak";
 
+    plasma-manager = {
+      url = "github:nix-community/plasma-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
+
     # Pinned to a specific commit so unreviewed upstream edits are never
     # auto-pulled into agent instructions; bump intentionally after review.
     mattpocock-skills = {
@@ -153,7 +159,7 @@
         default = ./modules;
         base = ./modules;
         linux = ./modules/linux.nix;
-        cosmic = ./modules/cosmic.nix;
+        kde = ./modules/kde.nix;
         darwin = ./modules/darwin.nix;
         firefox = ./modules/firefox.nix;
         work = ./modules/work.nix;

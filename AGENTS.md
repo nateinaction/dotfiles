@@ -1,6 +1,6 @@
 # Dotfiles Repo Guide
 
-Standalone **Home Manager** flake managing cross-platform user dotfiles, packages, agent skills, COSMIC desktop settings, and native Firefox configuration across Linux (`stableOS`) and macOS.
+Standalone **Home Manager** flake managing cross-platform user dotfiles, packages, agent skills, KDE Plasma desktop settings, and native Firefox configuration across Linux (`stableOS`) and macOS.
 
 ## Verify and format
 
@@ -27,7 +27,7 @@ Iterate on individual checks (`SYS=$(nix eval --impure --raw --expr builtins.cur
 
 `homeConfigurations` validates all target machine profiles offline:
 
-- `linux-desktop` (`x86_64-linux`): `base` + `linux` (desktop, XDG, 1Password autostart, Butler Flatpak, Discord) + `cosmic` + native `firefox`
+- `linux-desktop` (`x86_64-linux`): `base` + `linux` (desktop, XDG, 1Password autostart, Butler Flatpak, Discord) + `kde` (`plasma-manager`, macOS-like layout/gestures) + native `firefox`
 - `linux-headless` (`x86_64-linux`) and `linux-arm64` (`aarch64-linux`): `base` + headless `linux`
 - `darwin` (`aarch64-darwin`): `base` + `darwin` (`mac-app-util`, `ollama-mlx`, `pinentry_mac`) + `firefox`
 - `darwin-work` and `darwin-work-example` (`aarch64-darwin`): `darwin` + `dotfiles.work` (both empty defaults and populated example values)
@@ -36,7 +36,7 @@ Iterate on individual checks (`SYS=$(nix eval --impure --raw --expr builtins.cur
 
 - **Public repo stays employer-free:** never commit real employer GCP projects, `GOPRIVATE` patterns, Atlassian URLs, Jira project keys, or internal plugin repos. Define typed options with safe empty/example defaults in `modules/work.nix` and pass real values from a private `dotfiles-work` wrapper flake.
 - **Plain config files first:** keep static tool configs under `config/` and reference them via `xdg.configFile` / `home.file`.
-- **Self-mutating configs stay writable:** `~/.claude/settings.json` and COSMIC `.ron` files under `~/.config/cosmic/` are deployed via Home Manager activation copies (`install -m ...`), never read-only `/nix/store` symlinks.
+- **Self-mutating configs stay writable:** `~/.claude/settings.json` is deployed via a Home Manager activation copy (`install -m ...`) and KDE Plasma KConfig files are updated in place by `plasma-manager` (`overrideConfig = false`), never read-only `/nix/store` symlinks.
 - **No secrets in `/nix/store`:** keep secrets fetched on demand via `with-secret` (`op read`).
 - **Package source trust order:** prefer `nixpkgs` or SHA-256-pinned official `fetchurl` derivations (`packages/default.nix`) first; use verified Flathub (`nix-flatpak`) only where Linux sandboxing is desired; reserve macOS vendor installers / Homebrew Casks strictly for apps where `/nix/store` breaks Apple code signing, Touch ID, TCC, or Network Extensions.
 - **Keep checks offline and hermetic:** `git add` any new file before running `nix flake check`.

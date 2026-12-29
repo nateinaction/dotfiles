@@ -2,14 +2,14 @@
   imports = [
     ../default.nix
     ../linux.nix
-    ../cosmic.nix
+    ../kde.nix
     ../firefox.nix
   ];
 
   dotfiles = {
     gui.enable = true;
     linux.desktop.enable = true;
-    cosmic.enable = true;
+    kde.enable = true;
     firefox.enable = true;
   };
 }
