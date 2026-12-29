@@ -41,14 +41,23 @@ in
       '';
     };
 
+    touchpadPointerSpeed = lib.mkOption {
+      type = lib.types.nullOr (lib.types.numbers.between (-1) 1);
+      default = 0.336;
+      description = ''
+        Pointer acceleration speed (`[-1.0, 1.0]`) applied on activation to
+        every detected libinput touchpad (`ID_INPUT_TOUCHPAD=1`) in `kcminputrc`.
+        KWin 6 ignores `PointerAcceleration` in `[Libinput][Defaults][Touchpad]`,
+        so this populates per-device entries without hardcoding host hardware IDs.
+      '';
+    };
+
     touchpads = lib.mkOption {
       type = lib.types.listOf lib.types.attrs;
       default = [ ];
       description = ''
         Optional per-device touchpad entries forwarded to
-        `programs.plasma.input.touchpads` (for example to override pointerSpeed
-        on a specific laptop touchpad). Generic touchpad preferences are always
-        applied via KWin's `[Libinput][Defaults][Touchpad]` group.
+        `programs.plasma.input.touchpads`.
       '';
     };
   };
@@ -62,14 +71,16 @@ in
     programs.plasma = {
       enable = true;
 
-      # Keep KDE Plasma config files writable and preserve unmanaged GUI tweaks
-      # (display scaling, wallpaper, light/dark toggle) across activations.
-      overrideConfig = false;
+      # Enforce declarative KDE config cleanly on each activation (still writes
+      # mutable KConfig files rather than read-only /nix/store symlinks).
+      overrideConfig = true;
 
       workspace = {
         # macOS Finder convention: single-click selects, double-click opens.
         clickItemTo = "select";
       };
+
+      session.sessionRestore.restoreOpenApplicationsOnLogin = "startWithEmptySession";
 
       # Spotlight-style centered KRunner on Alt+Space and Meta+Space.
       krunner = {
@@ -78,6 +89,16 @@ in
           "Alt+Space"
           "Meta+Space"
         ];
+      };
+
+      # stableOS excludes Konsole in favor of Alacritty (ADR 0017 / ADR 0025).
+      hotkeys.commands.launch-terminal = {
+        name = "Launch Alacritty";
+        keys = [
+          "Meta+T"
+          "Ctrl+Alt+T"
+        ];
+        command = "alacritty";
       };
 
       # Converted from previous COSMIC xkb_config preferences.
@@ -211,6 +232,13 @@ in
       ];
 
       configFile = {
+        # Default KDE apps aligned with stableOS / dotfiles (no Konsole).
+        kdeglobals.General = {
+          BrowserApplication = "firefox.desktop";
+          TerminalApplication = "alacritty";
+          TerminalService = "Alacritty.desktop";
+        };
+
         # Generic touchpad defaults applied to every libinput touchpad without
         # hardcoding host-specific USB/I2C device IDs (converted from COSMIC).
         # libinput enum values:
@@ -234,10 +262,15 @@ in
         # Ensure Global Menu registrar daemon autoloads for the top menu bar.
         kded6rc.Module-appmenu.autoload = true;
 
-        # Enable Overview and macOS-like dynamic horizontal workspaces.
-        kwinrc.Plugins = {
-          overviewEnabled = true;
-          dynamic_workspacesEnabled = true;
+        # Enable Overview and macOS-like dynamic horizontal workspaces, and
+        # disable the default top-left hot corner so clicking the top-left
+        # Kicker menu does not accidentally trigger Overview.
+        kwinrc = {
+          Plugins = {
+            overviewEnabled = true;
+            dynamic_workspacesEnabled = true;
+          };
+          Effect-overview.BorderActivate = "";
         };
 
         # Converted from previous COSMIC system_locales (es_US -> en_US).
@@ -245,8 +278,26 @@ in
           Formats.LANG = "es_US.UTF-8";
           Translations.LANGUAGE = "es_US:en_US";
         };
+
+        # Skip Plasma's first-run Welcome Center and post-upgrade wizard
+        # (replaces COSMIC's cosmic-initial-setup-done sentinel).
+        plasma-welcomerc.General = {
+          LastSeenVersion = pkgs.kdePackages.plasma-desktop.version;
+          ShowUpdatePage = false;
+        };
       };
     };
+
+    # Apply PointerAcceleration per detected touchpad right after plasma-manager
+    # writes kcminputrc, since KWin ignores PointerAcceleration in Defaults.
+    home.activation.kdeTouchpadSpeed = lib.mkIf (cfg.touchpadPointerSpeed != null) (
+      lib.hm.dag.entryAfter [ "configure-plasma" ] ''
+        $DRY_RUN_CMD ${pkgs.python3}/bin/python3 ${../config/kde/apply-touchpad-speed.py} \
+          --config "${config.xdg.configHome}/kcminputrc" \
+          --speed "${toString cfg.touchpadPointerSpeed}" \
+          --udevadm "${pkgs.systemd}/bin/udevadm"
+      ''
+    );
 
     # KWin 6.8 natively handles 3-finger swipe left/right for virtual desktop
     # switching, but hardcodes Overview to 4-finger swipe up. Use

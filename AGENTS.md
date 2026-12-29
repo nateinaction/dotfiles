@@ -36,7 +36,7 @@ Iterate on individual checks (`SYS=$(nix eval --impure --raw --expr builtins.cur
 
 - **Public repo stays employer-free:** never commit real employer GCP projects, `GOPRIVATE` patterns, Atlassian URLs, Jira project keys, or internal plugin repos. Define typed options with safe empty/example defaults in `modules/work.nix` and pass real values from a private `dotfiles-work` wrapper flake.
 - **Plain config files first:** keep static tool configs under `config/` and reference them via `xdg.configFile` / `home.file`.
-- **Self-mutating configs stay writable:** `~/.claude/settings.json` is deployed via a Home Manager activation copy (`install -m ...`) and KDE Plasma KConfig files are updated in place by `plasma-manager` (`overrideConfig = false`), never read-only `/nix/store` symlinks.
+- **Self-mutating configs stay writable:** `~/.claude/settings.json` is deployed via a Home Manager activation copy (`install -m ...`) and KDE Plasma KConfig files are regenerated as writable files by `plasma-manager` (`overrideConfig = true`), never read-only `/nix/store` symlinks.
 - **No secrets in `/nix/store`:** keep secrets fetched on demand via `with-secret` (`op read`).
 - **Package source trust order:** prefer `nixpkgs` or SHA-256-pinned official `fetchurl` derivations (`packages/default.nix`) first; use verified Flathub (`nix-flatpak`) only where Linux sandboxing is desired; reserve macOS vendor installers / Homebrew Casks strictly for apps where `/nix/store` breaks Apple code signing, Touch ID, TCC, or Network Extensions.
 - **Keep checks offline and hermetic:** `git add` any new file before running `nix flake check`.

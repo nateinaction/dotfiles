@@ -15,6 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 STATUSLINE_SCRIPT = REPO_ROOT / "config/claude/statusline.sh"
 HERDR_HOOK_SCRIPT = REPO_ROOT / "config/claude/hooks/herdr-agent-state.sh"
 KWIN_OVERVIEW_SCRIPT = REPO_ROOT / "config/kde/kwin-overview-gesture.sh"
+TOUCHPAD_SPEED_SCRIPT = REPO_ROOT / "config/kde/apply-touchpad-speed.py"
 
 
 def run_script(
@@ -182,6 +183,107 @@ class TestKwinOverviewGesture(unittest.TestCase):
         res, calls = self._run_with_stub_gdbus([], "(<@as []>,)")
         self.assertEqual(res.returncode, 2)
         self.assertEqual(calls, [])
+
+
+class TestApplyTouchpadSpeed(unittest.TestCase):
+    def _make_fake_sysfs(self, root: Path) -> tuple[Path, Path]:
+        sysfs = root / "sysfs"
+        # Touchpad device (05ac:0291 bcm5974 -> decimal 1452 / 657)
+        tp_id = sysfs / "event7" / "device" / "id"
+        tp_id.mkdir(parents=True)
+        (sysfs / "event7" / "device" / "name").write_text("bcm5974\n", encoding="utf-8")
+        (tp_id / "vendor").write_text("05ac\n", encoding="utf-8")
+        (tp_id / "product").write_text("0291\n", encoding="utf-8")
+
+        # Non-touchpad keyboard device (must be ignored)
+        kb_id = sysfs / "event2" / "device" / "id"
+        kb_id.mkdir(parents=True)
+        (sysfs / "event2" / "device" / "name").write_text(
+            "AT Keyboard\n", encoding="utf-8"
+        )
+        (kb_id / "vendor").write_text("0001\n", encoding="utf-8")
+        (kb_id / "product").write_text("0001\n", encoding="utf-8")
+
+        stub_udevadm = root / "udevadm"
+        stub_udevadm.write_text(
+            "#!/bin/sh\n"
+            'case "$*" in\n'
+            "  *event7*)\n"
+            '    printf "ID_INPUT=1\\nID_INPUT_TOUCHPAD=1\\n"\n'
+            "    ;;\n"
+            "  *)\n"
+            '    printf "ID_INPUT=1\\nID_INPUT_KEYBOARD=1\\n"\n'
+            "    ;;\n"
+            "esac\n",
+            encoding="utf-8",
+        )
+        stub_udevadm.chmod(0o755)
+        return sysfs, stub_udevadm
+
+    def test_inserts_and_updates_touchpad_pointer_acceleration_idempotently(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory(prefix="tp-speed-") as tmp:
+            tmp_path = Path(tmp)
+            sysfs, udevadm = self._make_fake_sysfs(tmp_path)
+            kcminputrc = tmp_path / "kcminputrc"
+            kcminputrc.write_text(
+                "[Keyboard]\nRepeatDelay=600\n\n"
+                "[Libinput][Defaults][Touchpad]\nNaturalScroll=true\n",
+                encoding="utf-8",
+            )
+
+            args = [
+                "python3",
+                str(TOUCHPAD_SPEED_SCRIPT),
+                "--config",
+                str(kcminputrc),
+                "--speed",
+                "0.336",
+                "--sysfs-input-dir",
+                str(sysfs),
+                "--udevadm",
+                str(udevadm),
+            ]
+            res1 = run_script(args)
+            self.assertEqual(res1.returncode, 0, res1.stderr)
+            first = kcminputrc.read_text(encoding="utf-8")
+            self.assertIn(
+                "[Libinput][1452][657][bcm5974]\nPointerAcceleration=0.336", first
+            )
+            self.assertIn("[Keyboard]\nRepeatDelay=600", first)
+            self.assertNotIn("AT Keyboard", first)
+
+            # Re-running must be idempotent and preserve existing keys in the group.
+            res2 = run_script(args)
+            self.assertEqual(res2.returncode, 0, res2.stderr)
+            self.assertEqual(kcminputrc.read_text(encoding="utf-8"), first)
+
+            # Updating the speed replaces the existing entry in place.
+            args[args.index("0.336")] = "0.5"
+            res3 = run_script(args)
+            self.assertEqual(res3.returncode, 0, res3.stderr)
+            updated = kcminputrc.read_text(encoding="utf-8")
+            self.assertIn(
+                "[Libinput][1452][657][bcm5974]\nPointerAcceleration=0.500", updated
+            )
+            self.assertEqual(updated.count("PointerAcceleration="), 1)
+
+    def test_out_of_range_speed_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="tp-speed-") as tmp:
+            tmp_path = Path(tmp)
+            res = run_script(
+                [
+                    "python3",
+                    str(TOUCHPAD_SPEED_SCRIPT),
+                    "--config",
+                    str(tmp_path / "kcminputrc"),
+                    "--speed",
+                    "2.5",
+                ]
+            )
+            self.assertNotEqual(res.returncode, 0)
+            self.assertFalse((tmp_path / "kcminputrc").exists())
 
 
 if __name__ == "__main__":
