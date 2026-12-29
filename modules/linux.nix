@@ -31,9 +31,11 @@ in
     {
       # On Linux (stableOS), intentionally omit GNU pkgs.coreutils so the user
       # profile does not shadow stableOS's uutils-coreutils-noprefix.
+      # Keep podman Linux-only; macOS uses Homebrew podman-desktop for its signed VM hypervisor.
       home.packages = [
         pkgs.ollama
         pkgs.pinentry-curses
+        pkgs.podman
       ];
     }
 

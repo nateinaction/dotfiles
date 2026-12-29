@@ -22,21 +22,29 @@ in
 
     # Hand off interactive macOS zsh sessions to Nix-provided fish so the OS
     # login shell remains a base-OS binary that can never lock you out.
-    file.".zshrc".text = ''
-      if [[ $- == *i* && -z "$FISH_LAUNCHED" && -x "${pkgs.fish}/bin/fish" ]]; then
-          export FISH_LAUNCHED=1
-          exec "${pkgs.fish}/bin/fish"
-      fi
+    file = {
+      ".zshrc".text = ''
+        if [[ $- == *i* && -z "$FISH_LAUNCHED" && -x "${pkgs.fish}/bin/fish" ]]; then
+            export FISH_LAUNCHED=1
+            exec "${pkgs.fish}/bin/fish"
+        fi
 
-      alias jq="jaq"
+        alias jq="jaq"
 
-      if [[ -d "/Applications/Docker.app/Contents/Resources/bin" ]]; then
-          export PATH="/Applications/Docker.app/Contents/Resources/bin:$PATH"
-      fi
-    '';
+        if [[ -d "/Applications/Docker.app/Contents/Resources/bin" ]]; then
+            export PATH="/Applications/Docker.app/Contents/Resources/bin:$PATH"
+        fi
+      '';
+
+      # Expose Nix git ahead of /usr/bin/git while keeping the rest of
+      # ~/.nix-profile/bin after macOS BSD userland (wired by nix.env.fish).
+      ".local/share/nix-first-bin/git".source = "${pkgs.git}/bin/git";
+    };
   };
 
   xdg.configFile = {
+    "fish/conf.d/nix.env.fish".source = ../config/fish/conf.d/nix.env.fish;
+
     "fish/conf.d/homebrew.env.fish".text = ''
       # Homebrew (macOS escape hatch for signed/privileged GUI casks)
       if test -d /opt/homebrew/bin
