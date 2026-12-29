@@ -496,7 +496,6 @@ in
         pkgs.crane
         pkgs.container-structure-test
         pkgs.dive
-        pkgs.podman
 
         # Kubernetes tooling
         pkgs.kubectl
