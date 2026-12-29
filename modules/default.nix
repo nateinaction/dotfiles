@@ -610,10 +610,12 @@ in
       '';
     };
 
-    # Keep ~/.ssh/config declarative while leaving private keys outside Nix.
+    # Keep ~/.ssh/config declarative while leaving private keys and machine-local
+    # host blocks (~/.ssh/config.local) outside Nix.
     programs.ssh = {
       enable = lib.mkDefault true;
       enableDefaultConfig = false;
+      includes = [ "~/.ssh/config.local" ];
       settings."*" = {
         AddKeysToAgent = "yes";
         ServerAliveInterval = 60;

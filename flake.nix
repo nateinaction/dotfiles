@@ -178,6 +178,7 @@
         };
         darwin = mkHome {
           system = "aarch64-darwin";
+          username = "nate";
           modules = [ ./modules/profiles/darwin.nix ];
         };
         darwin-work = mkHome {
