@@ -78,9 +78,11 @@ in
       workspace = {
         # macOS Finder convention: single-click selects, double-click opens.
         clickItemTo = "select";
+        colorScheme = "BreezeDark";
+        theme = "breeze-dark";
       };
 
-      session.sessionRestore.restoreOpenApplicationsOnLogin = "startWithEmptySession";
+      session.sessionRestore.restoreOpenApplicationsOnLogin = "onLastLogout";
 
       # Spotlight-style centered KRunner on Alt+Space and Meta+Space.
       krunner = {
@@ -263,14 +265,33 @@ in
         kded6rc.Module-appmenu.autoload = true;
 
         # Enable Overview and macOS-like dynamic horizontal workspaces, and
-        # disable the default top-left hot corner so clicking the top-left
-        # Kicker menu does not accidentally trigger Overview.
+        # disable all hot corners / screen-edge triggers so moving the pointer
+        # to the top-left Kicker menu or dock edges never fires unintended effects.
         kwinrc = {
           Plugins = {
             overviewEnabled = true;
             dynamic_workspacesEnabled = true;
           };
-          Effect-overview.BorderActivate = "";
+          Windows.ElectricBorders = 0;
+          ElectricBorders = {
+            TopLeft = "None";
+            Top = "None";
+            TopRight = "None";
+            Right = "None";
+            BottomRight = "None";
+            Bottom = "None";
+            BottomLeft = "None";
+            Left = "None";
+          };
+          Effect-overview = {
+            BorderActivate = "";
+            GridBorderActivate = "";
+          };
+          Effect-windowview = {
+            BorderActivate = "";
+            BorderActivateAll = "";
+            BorderActivateClass = "";
+          };
         };
 
         # Converted from previous COSMIC system_locales (es_US -> en_US).
