@@ -25,6 +25,15 @@ let
 
     "com.system76.CosmicComp/v1/autotile" = "false\n";
 
+    "com.system76.CosmicComp/v1/workspaces" = ''
+      (
+          workspace_mode: OutputBound,
+          workspace_layout: Horizontal,
+          action_on_typing: None,
+          workspace_wraparound: false,
+      )
+    '';
+
     "com.system76.CosmicComp/v1/input_touchpad" = ''
       (
           state: Enabled,
@@ -104,6 +113,19 @@ let
           "en_US.utf8",
       ]
     '';
+
+    # Overlay on COSMIC's default shortcuts: Spotlight-style launcher bindings
+    # (Alt+Space / Super+Space) and Ctrl+Alt+T for the system default terminal
+    # (wired to Alacritty by stableOS; Super+T is already bound by default).
+    "com.system76.CosmicSettings.Shortcuts/v1/custom" = ''
+      {
+          (modifiers: [Alt], key: "space"): System(Launcher),
+          (modifiers: [Super], key: "space"): System(Launcher),
+          (modifiers: [Ctrl, Alt], key: "t"): System(Terminal),
+      }
+    '';
+
+    "com.system76.CosmicTheme.Mode/v1/is_dark" = "true\n";
   };
 
   cosmicSeedDir = pkgs.runCommand "cosmic-seed-config" { } (
