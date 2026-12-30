@@ -47,6 +47,101 @@ let
       notifications = false;
       timerInterval = 1440;
     };
+
+    # Renewed Tab (locked Clock + spacer + Quotes layout, onboarding & telemetry off)
+    "{166411f2-402a-4bca-a3da-38b795ec8007}" = {
+      fetchWebsiteIconsLocally = false;
+      locked = true;
+      onboarding_completed = true;
+      onboarding_opened_reported = true;
+      posthog_consent = {
+        optedIn = false;
+        consentVersion = 1;
+        answeredAt = {
+          __type__ = "date";
+          value = "2026-12-29T23:55:30.727Z";
+        };
+        appVersion = "v1.27.2";
+        source = "onboarding";
+      };
+      "widget-state-1" = {
+        showSeconds = false;
+        dateStyle = 0;
+      };
+      "widget-state-3" = { };
+      "widget-state-6" = {
+        categories = {
+          motivation = true;
+          wisdom = true;
+          life = true;
+          love = true;
+        };
+      };
+      widgets = [
+        {
+          type = "Clock";
+          theme = {
+            showPanelBG = false;
+            listBoxStyle = 0;
+            textColor = "#ffffff";
+            showText = true;
+            fontScaling = 100;
+          };
+          id = 1;
+          position = {
+            __type__ = "vec2";
+            x = 0;
+            y = 0;
+          };
+          size = {
+            __type__ = "vec2";
+            x = 15;
+            y = 2;
+          };
+        }
+        {
+          type = "Invisible";
+          theme = {
+            showPanelBG = false;
+            listBoxStyle = 0;
+            showText = true;
+            fontScaling = 100;
+          };
+          id = 3;
+          position = {
+            __type__ = "vec2";
+            x = 0;
+            y = 2;
+          };
+          size = {
+            __type__ = "vec2";
+            x = 15;
+            y = 1;
+          };
+        }
+        {
+          type = "Quotes";
+          theme = {
+            showPanelBG = false;
+            listBoxStyle = 0;
+            textColor = "#ffffff";
+            showText = true;
+            fontScaling = 100;
+          };
+          id = 6;
+          position = {
+            __type__ = "vec2";
+            x = 0;
+            y = 3;
+          };
+          size = {
+            __type__ = "vec2";
+            x = 15;
+            y = 2;
+          };
+        }
+      ];
+    };
   };
 in
 {
