@@ -164,10 +164,61 @@ let
       platforms = [ "aarch64-darwin" ];
     };
   });
+
+  # nixpkgs only builds Chromium for Linux. Package the official upstream
+  # Chromium Mac_Arm snapshot pinned by revision and hash.
+  # Latest revision:
+  #   https://commondatastorage.googleapis.com/chromium-browser-snapshots/Mac_Arm/LAST_CHANGE
+  chromium-darwin =
+    let
+      revision = "1784207";
+    in
+    pkgs.stdenvNoCC.mkDerivation {
+      pname = "chromium";
+      version = "162.0.8249.0-r${revision}";
+
+      src = pkgs.fetchurl {
+        url = "https://commondatastorage.googleapis.com/chromium-browser-snapshots/Mac_Arm/${revision}/chrome-mac.zip";
+        hash = "sha256-iNTZLCNQUA9tpmpP6XtgcChkHZn0p4aV4v2fEuSr+8Q=";
+      };
+
+      nativeBuildInputs = [ pkgs.unzip ];
+
+      sourceRoot = ".";
+      dontConfigure = true;
+      dontBuild = true;
+      dontFixup = true;
+
+      unpackPhase = ''
+        runHook preUnpack
+        unpackFile $src
+        runHook postUnpack
+      '';
+
+      installPhase = ''
+        runHook preInstall
+        mkdir -p $out/Applications $out/bin
+        cp -a chrome-mac/Chromium.app $out/Applications/Chromium.app
+        cat > $out/bin/chromium <<EOF
+        #!/bin/sh
+        exec "$out/Applications/Chromium.app/Contents/MacOS/Chromium" "\$@"
+        EOF
+        chmod +x $out/bin/chromium
+        runHook postInstall
+      '';
+
+      meta = {
+        description = "Open-source web browser from Google (official macOS ARM64 snapshot)";
+        homepage = "https://www.chromium.org/";
+        license = pkgs.lib.licenses.bsd3;
+        mainProgram = "chromium";
+        platforms = [ "aarch64-darwin" ];
+      };
+    };
 in
 {
   inherit opencode-v2 grok-build;
 }
 // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
-  inherit ollama-mlx;
+  inherit chromium-darwin ollama-mlx;
 }

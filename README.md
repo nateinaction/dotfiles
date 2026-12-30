@@ -63,8 +63,8 @@ This repository stays public by exposing a typed `dotfiles.work.*` Home Manager 
 ## Structure
 
 - `flake.nix` / `flake.lock`: `homeManagerModules`, `homeConfigurations`, custom `packages`, `checks`, `formatter`, and `devShells`
-- `modules/`: composable Home Manager modules (`default.nix` base, `work.nix`, `firefox.nix`, `linux.nix`, `cosmic.nix`, `darwin.nix`, and `profiles/*`)
-- `packages/default.nix`: SHA-256-pinned official upstream derivations (`opencode-v2`, `grok-build`, Darwin `ollama-mlx`)
+- `modules/`: composable Home Manager modules (`default.nix` base, `work.nix`, `firefox.nix`, `chromium.nix`, `linux.nix`, `cosmic.nix`, `darwin.nix`, and `profiles/*`)
+- `packages/default.nix`: SHA-256-pinned official upstream derivations (`opencode-v2`, `grok-build`, Darwin `ollama-mlx` and `chromium-darwin`)
 - `config/`: plain static dotfiles, shell configs, and agent skills
 - `tests/`: Python unit tests (`test_md2adf.py`, `test_scripts.py`)
 
