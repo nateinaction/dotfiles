@@ -230,6 +230,14 @@ in
               ];
               definedAliases = [ "@k" ];
             };
+            bing.metaData.hidden = true;
+            ddg.metaData.hidden = true;
+            ebay.metaData.hidden = true;
+            google.metaData.hidden = true;
+            mercadolibre-mx.metaData.hidden = true;
+            perplexity.metaData.hidden = true;
+            wikipedia.metaData.hidden = true;
+            wikipedia-es.metaData.hidden = true;
           };
         };
 
@@ -237,6 +245,7 @@ in
           "browser.aboutwelcome.didSeeFinalScreen" = true;
           "browser.bookmarks.restore_default_bookmarks" = false;
           "browser.contentblocking.category" = "strict";
+          "browser.toolbarbuttons.introduced.sidebar-button" = true;
           "browser.toolbars.bookmarks.visibility" = "never";
           "browser.uiCustomization.state" = builtins.toJSON {
             placements = {
@@ -254,7 +263,6 @@ in
                 "sponsorblocker_ajay_app-browser-action"
               ];
               nav-bar = [
-                "sidebar-button"
                 "back-button"
                 "forward-button"
                 "stop-reload-button"
@@ -322,6 +330,7 @@ in
           "privacy.clearOnShutdown_v2.formdata" = true;
           "privacy.globalprivacycontrol.enabled" = true;
           "privacy.sanitize.sanitizeOnShutdown" = true;
+          "sidebar.visibility" = "hide-on-close";
           "signon.rememberSignons" = false;
         };
       };
