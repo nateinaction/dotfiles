@@ -156,6 +156,7 @@
         cosmic = ./modules/cosmic.nix;
         darwin = ./modules/darwin.nix;
         firefox = ./modules/firefox.nix;
+        chromium = ./modules/chromium.nix;
         work = ./modules/work.nix;
         linux-desktop = ./modules/profiles/linux-desktop.nix;
         linux-headless = ./modules/profiles/linux-headless.nix;

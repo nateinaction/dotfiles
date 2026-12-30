@@ -4,6 +4,7 @@
     ../linux.nix
     ../cosmic.nix
     ../firefox.nix
+    ../chromium.nix
   ];
 
   dotfiles = {
@@ -11,5 +12,6 @@
     linux.desktop.enable = true;
     cosmic.enable = true;
     firefox.enable = true;
+    chromium.enable = true;
   };
 }
