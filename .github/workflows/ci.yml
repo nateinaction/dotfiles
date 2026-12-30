@@ -29,6 +29,9 @@ jobs:
       - name: Lint and format
         run: nix build --print-build-logs .#checks.x86_64-linux.pre-commit
 
+      - name: Validate Renovate config
+        run: nix shell --inputs-from . nixpkgs#renovate -c renovate-config-validator --strict
+
   secrets:
     runs-on: ubuntu-latest
     steps:

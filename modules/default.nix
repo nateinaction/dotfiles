@@ -433,6 +433,7 @@ let
 in
 {
   imports = [
+    ./updates.nix
     ./work.nix
   ];
 

@@ -2,24 +2,28 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended",
-    "helpers:pinGitHubActionDigests"
+    "helpers:pinGitHubActionDigests",
+    ":semanticCommits"
   ],
   "timezone": "America/Chicago",
-  "minimumReleaseAge": "7 days",
-  "pinDigests": true,
   "nix": {
-    "enabled": true,
-    "pinDigests": false
+    "enabled": true
   },
-  "automerge": true,
-  "automergeType": "pr",
+  "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
   "platformAutomerge": true,
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["before 4am on sunday"],
+    "automerge": true,
+    "semanticCommitType": "fix",
+    "semanticCommitScope": "deps"
+  },
   "packageRules": [
     {
-      "matchUpdateTypes": [
-        "major"
-      ],
-      "automerge": false
+      "description": "Major updates wait for a human",
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "automerge": true
     }
   ]
 }
