@@ -123,6 +123,10 @@ let
 
   claudeSettingsFile = pkgs.writeText "claude-settings.json" (builtins.toJSON claudeSettings);
 
+  nixOptimiseScript = pkgs.writeShellScript "nix-store-optimise" ''
+    exec ${pkgs.nix}/bin/nix store optimise
+  '';
+
   opencodeConfig = {
     "$schema" = "https://opencode.ai/config.json";
     instructions = [ "${config.home.homeDirectory}/.claude/CLAUDE.md" ];
@@ -619,6 +623,55 @@ in
         AddKeysToAgent = "yes";
         ServerAliveInterval = 60;
         ServerAliveCountMax = 3;
+      };
+    };
+
+    # Expire old Home Manager generations and garbage-collect unreachable Nix
+    # store paths weekly (launchd agent on macOS, systemd user timer on Linux).
+    services.home-manager.autoExpire = {
+      enable = true;
+      frequency = "weekly";
+      timestamp = "-14 days";
+      store = {
+        cleanup = true;
+        options = "--delete-older-than 14d";
+      };
+    };
+
+    # Hard-link duplicate files in /nix/store weekly (Sundays 03:00, after
+    # autoExpire GC runs at Sunday 00:00). Avoids auto-optimise-store on macOS
+    # APFS during concurrent builds.
+    launchd.agents.nix-optimise = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+      enable = true;
+      config = {
+        ProgramArguments = [ (toString nixOptimiseScript) ];
+        ProcessType = "Background";
+        StartCalendarInterval = {
+          Weekday = 0;
+          Hour = 3;
+          Minute = 0;
+        };
+        StandardOutPath = "${config.home.homeDirectory}/Library/Logs/nix-optimise.log";
+        StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/nix-optimise.log";
+      };
+    };
+
+    systemd.user = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+      services.nix-optimise = {
+        Unit.Description = "Optimise the Nix store (hard-link identical files)";
+        Service = {
+          Type = "oneshot";
+          ExecStart = toString nixOptimiseScript;
+        };
+      };
+      timers.nix-optimise = {
+        Unit.Description = "Weekly Nix store optimisation";
+        Timer = {
+          OnCalendar = "Sun *-*-* 03:00:00";
+          Persistent = true;
+          Unit = "nix-optimise.service";
+        };
+        Install.WantedBy = [ "timers.target" ];
       };
     };
   };
