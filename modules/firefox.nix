@@ -7,6 +7,39 @@
 let
   cfg = config.dotfiles.firefox;
 
+  # nixpkgs's Darwin Firefox wrapper hardcodes
+  # `exec "$out/Applications/Firefox.app/Contents/MacOS/.firefox-old"`.
+  # When Home Manager copies Firefox.app into ~/Applications/Home Manager Apps,
+  # executing into /nix/store auto-registers the store bundle in LaunchServices
+  # alongside the copied bundle. If LaunchServices routes `open <url>` to the
+  # store copy while the copied bundle is running, macOS spawns a second
+  # instance that hits the profile lock and opens an empty window.
+  # Rewrite the wrapper's exec target to stay inside its own bundle directory.
+  patchDarwinWrapper =
+    pkg:
+    if pkg == null || !pkgs.stdenv.hostPlatform.isDarwin then
+      pkg
+    else
+      let
+        patched = pkg.overrideAttrs (old: {
+          buildCommand = (old.buildCommand or "") + ''
+            wrapper="$out/Applications/Firefox.app/Contents/MacOS/firefox"
+            if [ -f "$wrapper" ]; then
+              substituteInPlace "$wrapper" \
+                --replace-fail \
+                  "exec \"$out/Applications/Firefox.app/Contents/MacOS/.firefox-old\"" \
+                  'exec "$(/usr/bin/dirname "$(/bin/realpath "$0")")/.firefox-old"'
+            fi
+          '';
+        });
+      in
+      patched
+      // lib.optionalAttrs (pkg ? override) {
+        override = lib.setFunctionArgs (args: patchDarwinWrapper (pkg.override args)) (
+          lib.functionArgs pkg.override
+        );
+      };
+
   amoExtension = slug: {
     install_url = "https://addons.mozilla.org/firefox/downloads/latest/${slug}/latest.xpi";
     installation_mode = "force_installed";
@@ -163,7 +196,7 @@ in
   config = lib.mkIf cfg.enable {
     programs.firefox = {
       enable = true;
-      inherit (cfg) package;
+      package = patchDarwinWrapper cfg.package;
 
       # Mozilla does not publish an es-US Firefox UI language pack; install
       # es-MX (closest North American Spanish) alongside en-US so
@@ -341,27 +374,51 @@ in
     # ExtensionStorageIDB.enabled = true preserves IndexedDB storage for all
     # other extensions; on fresh profiles Firefox imports each storage.js on
     # first launch and renames it to storage.js.migrated.
-    home.activation.firefoxExtensionSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] (
-      let
-        profileDir = "$HOME/${config.programs.firefox.profilesPath}/default";
-        seedOne =
-          extId: settings:
-          let
-            safeName = builtins.replaceStrings [ "{" "}" "@" ] [ "" "" "_" ] extId;
-            seedFile = pkgs.writeText "firefox-ext-${safeName}-storage.json" (builtins.toJSON settings);
-          in
-          ''
-            ext_dir="${profileDir}/browser-extension-data/${extId}"
-            migrated_pref='extensions.webextensions.ExtensionStorageIDB.migrated.${extId}'
-            if [ ! -e "$ext_dir/storage.js" ] \
-              && [ ! -e "$ext_dir/storage.js.migrated" ] \
-              && ! grep -Fq "$migrated_pref" "${profileDir}/prefs.js" 2>/dev/null; then
-              mkdir -p "$ext_dir"
-              install -m 644 ${seedFile} "$ext_dir/storage.js"
-            fi
-          '';
-      in
-      lib.concatStringsSep "\n" (lib.mapAttrsToList seedOne extensionLocalSeeds)
-    );
+    home.activation = {
+      firefoxExtensionSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] (
+        let
+          profileDir = "$HOME/${config.programs.firefox.profilesPath}/default";
+          seedOne =
+            extId: settings:
+            let
+              safeName = builtins.replaceStrings [ "{" "}" "@" ] [ "" "" "_" ] extId;
+              seedFile = pkgs.writeText "firefox-ext-${safeName}-storage.json" (builtins.toJSON settings);
+            in
+            ''
+              ext_dir="${profileDir}/browser-extension-data/${extId}"
+              migrated_pref='extensions.webextensions.ExtensionStorageIDB.migrated.${extId}'
+              if [ ! -e "$ext_dir/storage.js" ] \
+                && [ ! -e "$ext_dir/storage.js.migrated" ] \
+                && ! grep -Fq "$migrated_pref" "${profileDir}/prefs.js" 2>/dev/null; then
+                mkdir -p "$ext_dir"
+                install -m 644 ${seedFile} "$ext_dir/storage.js"
+              fi
+            '';
+        in
+        lib.concatStringsSep "\n" (lib.mapAttrsToList seedOne extensionLocalSeeds)
+      );
+
+      # Ensure LaunchServices prefers the copied Home Manager Firefox.app over
+      # any /nix/store Firefox.app bundles left over from previous launches.
+      firefoxLaunchServices =
+        lib.mkIf
+          (pkgs.stdenv.hostPlatform.isDarwin && cfg.package != null && config.targets.darwin.copyApps.enable)
+          (
+            lib.hm.dag.entryAfter [ "copyApps" ] ''
+              lsregister="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+              app_bundle="$HOME/${config.targets.darwin.copyApps.directory}/Firefox.app"
+              if [ -x "$lsregister" ] && [ -d "$app_bundle" ]; then
+                while IFS= read -r store_app; do
+                  [ -n "$store_app" ] && run "$lsregister" -u "$store_app" >/dev/null 2>&1 || true
+                done < <(
+                  "$lsregister" -dump 2>/dev/null \
+                    | /usr/bin/sed -n 's/^path:[[:space:]]*\(\/nix\/store\/[^[:space:]]*firefox[^[:space:]]*\/Applications\/Firefox\.app\).*/\1/p' \
+                    | /usr/bin/sort -u
+                )
+                run "$lsregister" -f "$app_bundle" >/dev/null 2>&1 || true
+              fi
+            ''
+          );
+    };
   };
 }
