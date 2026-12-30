@@ -157,6 +157,7 @@
         darwin = ./modules/darwin.nix;
         firefox = ./modules/firefox.nix;
         chromium = ./modules/chromium.nix;
+        updates = ./modules/updates.nix;
         work = ./modules/work.nix;
         linux-desktop = ./modules/profiles/linux-desktop.nix;
         linux-headless = ./modules/profiles/linux-headless.nix;
@@ -167,20 +168,32 @@
       homeConfigs = {
         linux-desktop = mkHome {
           system = "x86_64-linux";
-          modules = [ ./modules/profiles/linux-desktop.nix ];
+          modules = [
+            ./modules/profiles/linux-desktop.nix
+            { dotfiles.updates.flake = "github:nateinaction/dotfiles#linux-desktop"; }
+          ];
         };
         linux-headless = mkHome {
           system = "x86_64-linux";
-          modules = [ ./modules/profiles/linux-headless.nix ];
+          modules = [
+            ./modules/profiles/linux-headless.nix
+            { dotfiles.updates.flake = "github:nateinaction/dotfiles#linux-headless"; }
+          ];
         };
         linux-arm64 = mkHome {
           system = "aarch64-linux";
-          modules = [ ./modules/profiles/linux-headless.nix ];
+          modules = [
+            ./modules/profiles/linux-headless.nix
+            { dotfiles.updates.flake = "github:nateinaction/dotfiles#linux-arm64"; }
+          ];
         };
         darwin = mkHome {
           system = "aarch64-darwin";
           username = "nate";
-          modules = [ ./modules/profiles/darwin.nix ];
+          modules = [
+            ./modules/profiles/darwin.nix
+            { dotfiles.updates.flake = "github:nateinaction/dotfiles#darwin"; }
+          ];
         };
         darwin-work = mkHome {
           system = "aarch64-darwin";
@@ -193,14 +206,17 @@
           modules = [
             ./modules/profiles/darwin-work.nix
             {
-              dotfiles.work = {
-                gcpProject = "example-gcp-project";
-                goprivate = "github.com/example-org/*";
-                atlassianSite = "https://example.atlassian.net";
-                jiraProject = "EX";
-                claudeMarketplaceName = "example-market";
-                claudeMarketplaceRepo = "example-org/claude-plugins";
-                claudePlugins = [ "example-plugin@example-market" ];
+              dotfiles = {
+                updates.flake = "github:example-org/dotfiles-work#work";
+                work = {
+                  gcpProject = "example-gcp-project";
+                  goprivate = "github.com/example-org/*";
+                  atlassianSite = "https://example.atlassian.net";
+                  jiraProject = "EX";
+                  claudeMarketplaceName = "example-market";
+                  claudeMarketplaceRepo = "example-org/claude-plugins";
+                  claudePlugins = [ "example-plugin@example-market" ];
+                };
               };
             }
           ];

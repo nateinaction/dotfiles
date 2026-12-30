@@ -46,12 +46,15 @@ This repository stays public by exposing a typed `dotfiles.work.*` Home Manager 
             username = "ngay";
             homeDirectory = "/Users/ngay";
           };
-          dotfiles.work = {
-            enable = true;
-            gcpProject = "my-work-gcp-project";
-            goprivate = "github.com/my-org/*";
-            atlassianSite = "https://my-org.atlassian.net";
-            jiraProject = "TEAM";
+          dotfiles = {
+            updates.flake = "github:my-org/dotfiles-work#work";
+            work = {
+              enable = true;
+              gcpProject = "my-work-gcp-project";
+              goprivate = "github.com/my-org/*";
+              atlassianSite = "https://my-org.atlassian.net";
+              jiraProject = "TEAM";
+            };
           };
         }
       ];
@@ -60,10 +63,15 @@ This repository stays public by exposing a typed `dotfiles.work.*` Home Manager 
 }
 ```
 
+## Automated updates
+
+- **Repository dependencies (Renovate):** `renovate.json` matches [`stableOS`](https://github.com/nateinaction/stableOS) with a 3-day `minimumReleaseAge`, weekly `flake.lock` maintenance (`before 4am on sunday`), and CI-gated automerge for non-major updates.
+- **Host-side updates (`modules/updates.nix`):** in-repo profiles run weekly `home-manager switch --flake <ref> --refresh` (systemd user timer on Linux, `launchd` agent on macOS) along with weekly generation expiry (`-14 days`) and Nix garbage collection (`--delete-older-than 14d`). Shared modules leave `dotfiles.updates.flake = null` so downstream wrapper flakes (like `dotfiles-work`) opt in to their own flake reference explicitly.
+
 ## Structure
 
 - `flake.nix` / `flake.lock`: `homeManagerModules`, `homeConfigurations`, custom `packages`, `checks`, `formatter`, and `devShells`
-- `modules/`: composable Home Manager modules (`default.nix` base, `work.nix`, `firefox.nix`, `chromium.nix`, `linux.nix`, `cosmic.nix`, `darwin.nix`, and `profiles/*`)
+- `modules/`: composable Home Manager modules (`default.nix` base, `updates.nix`, `work.nix`, `firefox.nix`, `chromium.nix`, `linux.nix`, `cosmic.nix`, `darwin.nix`, and `profiles/*`)
 - `packages/default.nix`: SHA-256-pinned official upstream derivations (`opencode-v2`, `grok-build`, Darwin `ollama-mlx` and `chromium-darwin`)
 - `config/`: plain static dotfiles, shell configs, and agent skills
 - `tests/`: Python unit tests (`test_md2adf.py`, `test_scripts.py`)
