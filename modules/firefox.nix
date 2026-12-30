@@ -316,6 +316,12 @@ in
           "dom.security.https_only_mode" = true;
           "intl.accept_languages" = "es-US, es, en-US, en";
           "intl.locale.requested" = "es-US,es-MX,en-US";
+          "privacy.clearOnShutdown_v2.browsingHistoryAndDownloads" = false;
+          "privacy.clearOnShutdown_v2.cache" = true;
+          "privacy.clearOnShutdown_v2.cookiesAndStorage" = true;
+          "privacy.clearOnShutdown_v2.formdata" = true;
+          "privacy.globalprivacycontrol.enabled" = true;
+          "privacy.sanitize.sanitizeOnShutdown" = true;
           "signon.rememberSignons" = false;
         };
       };
