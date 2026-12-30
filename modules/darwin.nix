@@ -1,5 +1,7 @@
 {
+  config,
   inputs,
+  lib,
   pkgs,
   ...
 }:
@@ -18,6 +20,18 @@ in
       pkgs.coreutils
       pkgs.pinentry_mac
       customPkgs.ollama-mlx
+    ]
+    ++ lib.optionals config.dotfiles.gui.enable [
+      pkgs.grandperspective
+      pkgs.vscode
+      pkgs.zed-editor
+    ]
+    ++ lib.optionals (config.dotfiles.gui.enable && !config.dotfiles.work.enable) [
+      pkgs.android-studio
+      pkgs.arduino-ide
+      pkgs.audacity
+      pkgs.libreoffice-bin
+      pkgs.vlc-bin
     ];
 
     # Hand off interactive macOS zsh sessions to Nix-provided fish so the OS
