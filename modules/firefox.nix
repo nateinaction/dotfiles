@@ -49,6 +49,16 @@ let
   # Initial browser.storage.local defaults for extensions that do not read
   # Firefox enterprise managed storage (policies."3rdparty".Extensions).
   extensionLocalSeeds = {
+    # Dark Reader (disabled by default; enable per site as needed).
+    # Dark Reader reads browser.storage.sync by default and runs a v0 -> v2
+    # migration that resets enabledByDefault unless schemeVersion = 2 and
+    # syncSettings = false are seeded in browser.storage.local.
+    "addon@darkreader.org" = {
+      enabledByDefault = false;
+      schemeVersion = 2;
+      syncSettings = false;
+    };
+
     # Enhancer for YouTube
     "enhancerforyoutube@maximerf.addons.mozilla.org" = {
       controls = [
