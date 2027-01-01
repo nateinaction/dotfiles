@@ -217,6 +217,7 @@ in
       ];
 
       policies = {
+        AutofillCreditCardEnabled = false;
         DisableTelemetry = true;
         DisableFirefoxStudies = true;
         DisablePocket = true;
@@ -365,6 +366,7 @@ in
             newElementCount = 3;
           };
           "dom.security.https_only_mode" = true;
+          "extensions.formautofill.creditCards.enabled" = false;
           "intl.accept_languages" = "es-US, es, en-US, en";
           "intl.locale.requested" = "es-US,es-MX,en-US";
           "privacy.clearOnShutdown_v2.browsingHistoryAndDownloads" = false;
