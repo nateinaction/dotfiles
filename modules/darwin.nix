@@ -50,8 +50,18 @@ in
         fi
       '';
 
+      # Non-interactive zsh (used by coding-agent command runners) reads ~/.zshenv,
+      # not ~/.zshrc or fish conf.d. Prepend ~/.local/share/nix-first-bin ahead of
+      # /usr/bin (and deduplicate) so Nix git wins over Apple's xcrun shim in every repo.
+      ".zshenv".text = ''
+        if [[ -d "$HOME/.local/share/nix-first-bin" ]]; then
+            typeset -U path
+            path=("$HOME/.local/share/nix-first-bin" $path)
+        fi
+      '';
+
       # Expose Nix git ahead of /usr/bin/git while keeping the rest of
-      # ~/.nix-profile/bin after macOS BSD userland (wired by nix.env.fish).
+      # ~/.nix-profile/bin after macOS BSD userland (wired by nix.env.fish and .zshenv).
       ".local/share/nix-first-bin/git".source = "${pkgs.git}/bin/git";
     };
   };
